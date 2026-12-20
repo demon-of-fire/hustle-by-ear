@@ -104,7 +104,7 @@ is "windows: Steam closed and opened again" "$(grep -c start "$HOME/steam.log")"
 (cd "$HOME" && setsid "$P" </dev/null >>"$H/gui.txt" 2>&1 &)
 window "Hustle by Ear Setup" 3-menu Escape; gone
 
-# From file managers: select the file and press Enter
+# From file managers: select the file and press Enter, or double click it in Files (GNOME)
 for fm in "caja --no-desktop" nautilus thunar nemo pcmanfm; do
     command -v "${fm%% *}" >/dev/null || continue
     new_steam
@@ -112,10 +112,10 @@ for fm in "caja --no-desktop" nautilus thunar nemo pcmanfm; do
     # shellcheck disable=SC2086
     (cd "$HOME" && setsid $fm $folder </dev/null >/dev/null 2>&1 &)
     if window "unpacked" "fm-${fm%% *}" Right; then
-        sleep 1; xdotool key Home; sleep 0.5; import -window root "$shots/fm-${fm%% *}-chosen.png"; xdotool key Return
+        sleep 1; xdotool key Home; sleep 0.5; import -window root "$shots/fm-${fm%% *}-chosen.png"; if [ "$fm" = nautilus ]; then xdotool mousemove 478 300 click --repeat 2 --delay 120 1; else xdotool key Return; fi
         # PCManFM asks first
         if [ "$fm" = pcmanfm ]; then window "Execute File" fm-pcmanfm-asks Return; fi
-        if window "Hustle by Ear Setup" "fm-${fm%% *}-opened" Escape; then ok "${fm%% *}: Enter opens the installer"; fi
+        if window "Hustle by Ear Setup" "fm-${fm%% *}-opened" Escape; then ok "${fm%% *}: opens the installer"; fi
     fi
     gone; pkill -x "${fm%% *}"; sleep 0.5
 done
