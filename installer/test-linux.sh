@@ -55,8 +55,8 @@ window() { # waits for a window, takes a picture, presses the keys
 }
 closed() { for _ in $(seq 1 50); do xdotool search --onlyvisible --name "Hustle by Ear Setup" >/dev/null 2>&1 || return 0; sleep 0.1; done; }
 gone() { # the installer must be finished
-    for _ in $(seq 1 100); do pgrep -f "bash /tmp/tmp[.]" >/dev/null || return 0; sleep 0.1; done
-    no "the installer did not end"; pgrep -af "tmp/tmp[.]|zenity" | cut -c1-200 | sed 's/^/  /'; import -window root "$shots/not-ended-$round.png"; pkill zenity; pkill -f "bash /tmp/tmp[.]"
+    for _ in $(seq 1 100); do pgrep -f "bash /tmp/tmp[.][A-Za-z0-9]*( |$)" >/dev/null || return 0; sleep 0.1; done
+    no "the installer did not end"; pgrep -af "tmp/tmp[.]|zenity" | cut -c1-200 | sed 's/^/  /'; import -window root "$shots/not-ended-$round.png"; pkill zenity; pkill -f "bash /tmp/tmp[.][A-Za-z0-9]*( |$)"
 }
 plain='WINEDLLOVERRIDES=\"winhttp=n,b\"'
 wrap="$H/bin/linda --wine-exec"
@@ -108,10 +108,13 @@ window "Hustle by Ear Setup" 3-menu Escape; gone
 for fm in "caja --no-desktop" nautilus thunar nemo pcmanfm; do
     command -v "${fm%% *}" >/dev/null || continue
     new_steam
+    folder="$H/unpacked"; [ "$fm" = nautilus ] && folder="--select $P"
     # shellcheck disable=SC2086
-    (cd "$HOME" && setsid $fm "$H/unpacked" </dev/null >/dev/null 2>&1 &)
+    (cd "$HOME" && setsid $fm $folder </dev/null >/dev/null 2>&1 &)
     if window "unpacked" "fm-${fm%% *}" Right; then
         sleep 1; xdotool key Home; sleep 0.5; import -window root "$shots/fm-${fm%% *}-chosen.png"; xdotool key Return
+        # PCManFM asks first
+        if [ "$fm" = pcmanfm ]; then window "Execute File" fm-pcmanfm-asks Return; fi
         if window "Hustle by Ear Setup" "fm-${fm%% *}-opened" Escape; then ok "${fm%% *}: Enter opens the installer"; fi
     fi
     gone; pkill -x "${fm%% *}"; sleep 0.5
