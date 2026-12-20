@@ -1,0 +1,35 @@
+﻿Hustle by Ear 3.0.0
+
+The full guide is README.md. The same guide opens in the game with F5, and F1 speaks the keys for the place you are in.
+
+STARTING A GAME
+Main menu: PLAY, then HOST A GAME, then INVITE ONLY or PUBLIC, then Campaign.
+
+STARTING THE DAY
+Press N. You run to the day door and open it. Hold still until you hear "The door is open".
+
+SITTING AT YOUR DESK
+Press M. You run to the nearest free work computer, sit down, and the computer opens.
+Lobby computers never get calls. If no work computer is on this floor, M takes you to the door of another floor.
+
+GETTING YOUR FIRST SCAM APP (free, only once)
+1. On the desktop, press Down arrow until you hear Scamazon, then press Enter.
+2. Press Down arrow until you hear the Gift Card or Tech Support app, then press Enter.
+
+TAKING A CALL
+1. Wait at the computer until you hear "Incoming call from ...".
+2. Press Enter to answer. Down arrow, then Enter, declines.
+3. Talk into your microphone, or press Control+E, type, and press Enter. You will hear "Sent".
+4. Control+R repeats the caller's last reply. Control+T says how much they trust you.
+5. Follow the steps in the scam app. Finished steps are spoken.
+
+THE GIFT CARD
+1. When the caller reads out the code, press Control+K. The code is copied, the app opens and the code is filled in.
+2. Press Enter. This presses Claim.
+3. If the box is empty, press Control+V in it, then Enter.
+
+ENDING THE CALL
+Press Control+D to hang up, from any window.
+
+TIME LEFT
+Press F2 anywhere.
