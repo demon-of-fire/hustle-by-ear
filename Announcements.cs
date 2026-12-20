@@ -163,8 +163,11 @@ namespace HustleByEar
             PlayerName me = PlayerInteractor.LocalPlayerInstance != null ? PlayerInteractor.LocalPlayerInstance.GetComponentInParent<PlayerName>() : null;
             if (me != null) say.Add("You have " + me.Money.ToString("N0") + " dollars of your own");
             ScammerGameManager gm = ScammerGameManager.Instance;
-            if (gm != null && gm.ScammerGameStarted && !gm.IsFrenzyMode)
-                say.Add("The team made " + gm.MoneyPool.ToString("N0") + " of " + gm.Quota.ToString("N0") + " dollars");
+            if (gm == null || !gm.ScammerGameStarted) say.Add("The run has not started, so there is no team target yet");
+            else if (gm.IsFrenzyMode)
+                say.Add("The team finished " + gm.FrenzyScamCount + " of " + gm.Quota + " scams" + (gm.FrenzyScamCount >= gm.Quota ? ", target reached" : ", " + (gm.Quota - gm.FrenzyScamCount) + " to go"));
+            else
+                say.Add("The team made " + gm.MoneyPool.ToString("N0") + " of " + gm.Quota.ToString("N0") + " dollars" + (gm.MoneyRemaining > 0 ? ", " + gm.MoneyRemaining.ToString("N0") + " to go" : ", target reached"));
             Speech.Say(say.Count == 0 ? "No money to read right now" : UiText.JoinSentences(say), true);
         }
 
