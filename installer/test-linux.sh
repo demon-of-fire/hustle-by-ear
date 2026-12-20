@@ -50,11 +50,14 @@ window() { # waits for a window, takes a picture, presses the keys
     local id="" name=$1 shot=$2
     for _ in $(seq 1 600); do id=$(xdotool search --onlyvisible --name "$name" 2>/dev/null | tail -1); [ -n "$id" ] && break; sleep 0.1; done
     [ -n "$id" ] || { no "window $name ($shot)"; import -window root "$shots/$shot-missing.png"; return 1; }
-    sleep 0.7; import -window root "$shots/$shot.png"; timeout 5 xdotool windowactivate --sync "$id" 2>/dev/null; shift 2; xdotool key --clearmodifiers "$@"
+    timeout 5 xdotool windowactivate --sync "$id" 2>/dev/null; sleep 1.5; import -window root "$shots/$shot.png"; shift 2; xdotool key --clearmodifiers "$@"
     return 0
 }
 closed() { for _ in $(seq 1 50); do xdotool search --onlyvisible --name "Hustle by Ear Setup" >/dev/null 2>&1 || return 0; sleep 0.1; done; }
-gone() { for _ in $(seq 1 300); do pgrep -f "bash /tmp/tmp[.]" >/dev/null || return 0; sleep 0.1; done; no "the installer did not end"; pkill -f "bash /tmp/tmp[.]"; }
+gone() { # the installer must be finished
+    for _ in $(seq 1 100); do pgrep -f "bash /tmp/tmp[.]" >/dev/null || return 0; sleep 0.1; done
+    no "the installer did not end"; pgrep -af "tmp/tmp[.]|zenity" | cut -c1-200 | sed 's/^/  /'; import -window root "$shots/not-ended-$round.png"; pkill zenity; pkill -f "bash /tmp/tmp[.]"
+}
 plain='WINEDLLOVERRIDES=\"winhttp=n,b\"'
 wrap="$H/bin/linda --wine-exec"
 
@@ -107,8 +110,8 @@ for fm in "caja --no-desktop" nautilus thunar nemo pcmanfm; do
     new_steam
     # shellcheck disable=SC2086
     (cd "$HOME" && setsid $fm "$H/unpacked" </dev/null >/dev/null 2>&1 &)
-    if window "unpacked" "fm-${fm%% *}" ctrl+a; then
-        sleep 0.5; xdotool key Return
+    if window "unpacked" "fm-${fm%% *}" Right; then
+        sleep 1; xdotool key Home; sleep 0.5; import -window root "$shots/fm-${fm%% *}-chosen.png"; xdotool key Return
         if window "Hustle by Ear Setup" "fm-${fm%% *}-opened" Escape; then ok "${fm%% *}: Enter opens the installer"; fi
     fi
     gone; pkill -x "${fm%% *}"; sleep 0.5
