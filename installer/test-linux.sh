@@ -5,6 +5,7 @@ set -u
 cd "$(dirname "$0")" || exit 1
 H=$(mktemp -d) || exit 1
 export HOME="$H/home" PATH="$H/bin:$PATH"
+export GTK_USE_PORTAL=0 NO_AT_BRIDGE=1 GTK_A11Y=none # this machine has no desktop services to wait for
 out="$H/out"; shots="${SHOTS:-$H/shots}"
 mkdir -p "$HOME" "$H/bin" "$H/unpacked" "$shots"
 tar -xzf Hustle-by-Ear-Linux.tar.gz -C "$H/unpacked"
@@ -47,7 +48,7 @@ value() { awk '/^\t\t\t\t\t"4954910"$/ { a = 1 } a && /LaunchOptions/ { sub(/^[^
 text() { printf "$1" > "$H/in"; shift; timeout 100 script -qec "$(printf '%q ' "$P" "$@")" /dev/null < "$H/in" > "$out" 2>&1; }
 window() { # waits for a window, takes a picture, presses the keys
     local id="" name=$1 shot=$2
-    for _ in $(seq 1 200); do id=$(xdotool search --onlyvisible --name "$name" 2>/dev/null | tail -1); [ -n "$id" ] && break; sleep 0.1; done
+    for _ in $(seq 1 600); do id=$(xdotool search --onlyvisible --name "$name" 2>/dev/null | tail -1); [ -n "$id" ] && break; sleep 0.1; done
     [ -n "$id" ] || { no "window $name ($shot)"; import -window root "$shots/$shot-missing.png"; return 1; }
     sleep 0.7; import -window root "$shots/$shot.png"; timeout 5 xdotool windowactivate --sync "$id" 2>/dev/null; shift 2; xdotool key --clearmodifiers "$@"
     return 0
@@ -105,7 +106,7 @@ for fm in "caja --no-desktop" nautilus thunar nemo pcmanfm; do
     command -v "${fm%% *}" >/dev/null || continue
     new_steam
     # shellcheck disable=SC2086
-    (cd "$HOME" && setsid dbus-run-session $fm "$H/unpacked" </dev/null >/dev/null 2>&1 &)
+    (cd "$HOME" && setsid $fm "$H/unpacked" </dev/null >/dev/null 2>&1 &)
     if window "unpacked" "fm-${fm%% *}" ctrl+a; then
         sleep 0.5; xdotool key Return
         if window "Hustle by Ear Setup" "fm-${fm%% *}-opened" Escape; then ok "${fm%% *}: Enter opens the installer"; fi

@@ -1,4 +1,4 @@
-﻿Hustle by Ear 3.0.0
+﻿Hustle by Ear
 
 The full guide is README.md. The same guide opens in the game with F5, and F1 speaks the keys for the place you are in.
 
@@ -31,5 +31,5 @@ THE GIFT CARD
 ENDING THE CALL
 Press Control+D to hang up, from any window.
 
-TIME LEFT
-Press F2 anywhere.
+TIME LEFT, DAY AND MONEY
+Press F2 anywhere for the time left, F7 for the day and F8 for your money.

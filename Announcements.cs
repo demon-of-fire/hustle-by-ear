@@ -149,6 +149,25 @@ namespace HustleByEar
             else Speech.Say(Duration(gm.DayTimeRemaining) + " left in day " + gm.CurrentDay + "." + money, true);
         }
 
+        public static void SayDay()
+        {
+            ScammerGameManager gm = ScammerGameManager.Instance;
+            if (gm == null || !gm.ScammerGameStarted) { Speech.Say("The work day has not started", true); return; }
+            string day = OfficeFloorProgression.FormatDay(gm.CurrentDay);
+            Speech.Say(day + (gm.IsReviewPhase ? ", the day is over" : gm.WaitingForDayStartDoor ? ", not started yet" : ""), true);
+        }
+
+        public static void SayMoney()
+        {
+            var say = new List<string>();
+            PlayerName me = PlayerInteractor.LocalPlayerInstance != null ? PlayerInteractor.LocalPlayerInstance.GetComponentInParent<PlayerName>() : null;
+            if (me != null) say.Add("You have " + me.Money.ToString("N0") + " dollars of your own");
+            ScammerGameManager gm = ScammerGameManager.Instance;
+            if (gm != null && gm.ScammerGameStarted && !gm.IsFrenzyMode)
+                say.Add("The team made " + gm.MoneyPool.ToString("N0") + " of " + gm.Quota.ToString("N0") + " dollars");
+            Speech.Say(say.Count == 0 ? "No money to read right now" : UiText.JoinSentences(say), true);
+        }
+
         // Money made, the target, and time left, read from the game itself so it works even when the
         // on-screen cards are hidden (for example while sitting at the computer).
         public static void SayStatus()

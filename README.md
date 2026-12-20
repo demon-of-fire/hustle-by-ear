@@ -23,6 +23,7 @@ Inside the game, F5 opens this same guide and F1 speaks the keys for the place y
 - F1: all keys for the place you are in.
 - F2: time left in the day, and money still needed.
 - F5: open or close this guide.
+- F7: which day it is. F8: your own money, and the team's money and target.
 - F9: read the whole screen or window.
 - F10: repeat the last message.
 - Comma and period: previous and next message, up to the last 50. Shift comma: oldest. Shift period: newest.
@@ -134,21 +135,18 @@ Inside the game, F5 opens this same guide and F1 speaks the keys for the place y
 
 ## Linux
 
-This part is new and has not been tested on a Linux PC yet.
+The installer has been tested on Linux, but the game itself has not been tried there yet.
 
 The game is a Windows game that Steam runs through Proton. LINDA (https://github.com/getlinda/linda) is NVDA for Linux, and it reads what the mod says. You need 64-bit Linux on an Intel or AMD processor, and a LINDA build with the Wine bridge. The Nix package has it.
 
-1. Install LINDA and the game. Start the game once, then close it.
-2. Download `Hustle-by-Ear-Linux.sh` and run `bash Hustle-by-Ear-Linux.sh` in its folder. Run a newer copy the same way to update.
-3. In Steam, open the game's Properties. Put the line the installer shows into Launch Options. It looks like this:
+1. Install LINDA, and install the game in Steam.
+2. Download `Hustle-by-Ear-Linux.tar.gz` from the release page. Open it and extract the file inside, `Hustle-by-Ear`. A browser can't mark a download as a program, so it comes packed.
+3. Press Enter on `Hustle-by-Ear`, or double click it, and choose Install. If your file manager asks, choose Run or Execute. It copies the mod and sets up Steam. If Steam is open, it closes and opens again by itself.
+4. Start LINDA, then start the game from Steam.
 
-```text
-WINEDLLOVERRIDES="winhttp=n,b" linda --wine-exec %command%
-```
+To update, do steps 2 and 3 with a newer file. No speech? Open `Hustle-by-Ear` again and choose Check that speech works. The same window can remove the mod.
 
-4. Start LINDA, then start the game.
-
-No speech? Close the game and run `bash Hustle-by-Ear-Linux.sh check`. It says which part is missing. To remove the mod, use `remove` in place of `check`.
+Nothing happens when you open it? Open a terminal in that folder and run `./Hustle-by-Ear`.
 
 ## Included software
 

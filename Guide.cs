@@ -29,6 +29,7 @@ namespace HustleByEar
                 "F1: all keys for the place you are in.",
                 "F2: time left in the day, and money still needed.",
                 "F5: open or close this guide.",
+                "F7: which day it is. F8: your own money, and the team's money and target.",
                 "F9: read the whole screen or window.",
                 "F10: repeat the last message.",
                 "Comma and period: previous and next message, up to the last 50. Shift comma: oldest. Shift period: newest.",

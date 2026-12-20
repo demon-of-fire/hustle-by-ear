@@ -58,7 +58,7 @@ static class Installer
                 + "Main keys:\n"
                 + "Arrow keys move through menus, Enter selects.\n"
                 + "F1 says the keys for the place you are in. F5 opens the full guide.\n"
-                + "F2 says how much of the day is left. F9 reads the screen. F10 repeats the last message.\n"
+                + "F2 says how much of the day is left, F7 the day and F8 your money. F9 reads the screen. F10 repeats the last message.\n"
                 + "V mutes or unmutes your microphone in the game.\n"
                 + "Control+C copies the lobby invite code for your friends.\n"
                 + "Control+K copies the number a caller just gave you and fills it into its app.\n"

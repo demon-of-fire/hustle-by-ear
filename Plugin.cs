@@ -60,6 +60,8 @@ namespace HustleByEar
             if (arrowsTurn.Value) FreeArrowsFromStrafe(asset);
             RemoveKey(asset, "Shortcuts/TutorialSkip", "<Keyboard>/" + nav.AutoWalkKey.ToString().ToLowerInvariant());
             RemoveKey(asset, "Shortcuts/Scoreboard", "<Keyboard>/tab"); // Tab switches computer windows
+            RemoveKey(asset, "Shortcuts/TrailerMenu", "<Keyboard>/f7"); // F7 says the day, F8 the money
+            RemoveKey(asset, "Shortcuts/TrailerRecording", "<Keyboard>/f8");
         }
 
         private static void RemoveKey(InputActionAsset asset, string action, string path)
@@ -226,6 +228,8 @@ namespace HustleByEar
             BossFight.Update(kb);
             if (!typing) { MicMute.Update(kb); if (!OsNavigator.AtComputer) InviteCode.Update(kb); QuitGame.Update(kb); ResetSave.Update(kb); } // letter keys, so not while typing
             if (kb.f2Key.wasPressedThisFrame) Announcements.SayTimeLeft();
+            if (kb.f7Key.wasPressedThisFrame) Announcements.SayDay();
+            if (kb.f8Key.wasPressedThisFrame) Announcements.SayMoney();
             if (kb.minusKey.wasPressedThisFrame && !typing) Announcements.SayStatus();
             if (kb.f11Key.wasPressedThisFrame)
             {

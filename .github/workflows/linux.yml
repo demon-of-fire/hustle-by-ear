@@ -26,7 +26,7 @@ jobs:
       - run: shellcheck -S warning -e SC2034 installer/linux-install.sh installer/build-linux.sh
       - run: gh release download "$TAG" -p Hustle-by-Ear-Linux.sh -D installer
       - run: bash installer/build-linux.sh program
-      - run: xvfb-run -a -s "-screen 0 1280x900x24" bash -c 'openbox & bash installer/test-linux.sh'
+      - run: xvfb-run -a -s "-screen 0 1280x900x24" dbus-run-session -- bash -c 'openbox & bash installer/test-linux.sh'
       - if: always()
         uses: actions/upload-artifact@v4
         with:
