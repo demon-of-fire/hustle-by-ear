@@ -18,9 +18,11 @@ namespace HustleByEar
             key = cfg.Bind("Keys", "ToggleMicrophone", Key.V, "Mute or unmute your microphone in the game. Ignored while typing in a text box.");
         }
 
+        public static bool IsKey(char letter) => key != null && key.Value == Key.A + (letter - 'a');
+
         public static void Update(Keyboard kb)
         {
-            if (key.Value == Key.None || !kb[key.Value].wasPressedThisFrame) return;
+            if (key.Value == Key.None || FirstLetter.Alt(kb) || !kb[key.Value].wasPressedThisFrame) return;
             try { Toggle(); }
             catch (Exception e) { Plugin.Log.LogWarning("Mic mute failed: " + e); }
         }

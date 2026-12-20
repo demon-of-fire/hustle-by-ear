@@ -84,6 +84,7 @@ namespace HustleByEar
         {
             Keyboard kb = Keyboard.current;
             PlayerInteractor pi = PlayerInteractor.LocalPlayerInstance;
+            if (kb != null) ReleaseAlt(kb);
             if (kb == null || pi == null) return;
 
             if (kb[wallToggleKey.Value].wasPressedThisFrame)
@@ -97,7 +98,8 @@ namespace HustleByEar
             }
 
             ScanInteractables();
-            if (InGameplay)
+            if (InGameplay && AltKeys(kb)) { }
+            else if (InGameplay)
             {
                 HandleTurning(kb);
                 TrackingKeys(kb, pi);

@@ -141,8 +141,14 @@ namespace HustleByEar
             if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) Activate(os);
             if (kb.leftArrowKey.wasPressedThisFrame) Adjust(-1);
             if (kb.rightArrowKey.wasPressedThisFrame) Adjust(1);
-            if (kb.gKey.wasPressedThisFrame) GlobeGuess(os, false);
-            if (kb.bKey.wasPressedThisFrame) NextBuyable(os, shift ? -1 : 1);
+            // G on the trace globe and B in the shop have their own use. Elsewhere they are letters like the others.
+            if (kb.gKey.wasPressedThisFrame && FindGlobe(os) != null) GlobeGuess(os, false);
+            else if (kb.bKey.wasPressedThisFrame && items.Exists(i => i.Card)) NextBuyable(os, shift ? -1 : 1);
+            else
+            {
+                int to = FirstLetter.Next(kb, items.Count, index, i => items[i].Text);
+                if (to >= 0) Jump(os, to);
+            }
             if (vipShown) return;
             if (kb.backquoteKey.wasPressedThisFrame) ListWindows(os);
             if (kb.digit0Key.wasPressedThisFrame) GoToWindow(os, 0);

@@ -22,6 +22,7 @@ namespace HustleByEar
             openDoorKey = cfg.Bind("Keys", "OpenNearestDoor", Key.O, "Walk to the nearest closed door and open it. If a door is selected, that door is used.");
             trackVolume = cfg.Bind("Navigation", "TrackerVolume", 0.6f, "Tracker sound volume, 0 to 1.");
             openingsOn = cfg.Bind("Navigation", "OpeningSounds", false, "With wall sounds on, also play one soft tick when a wall beside you ends (a doorway or a corner).");
+            noRecoil = cfg.Bind("Guns", "NoRecoil", true, "Your own guns don't push you backward when you fire.");
             openingClip = Tone("HustleByEarOpening", 0.08f, 1400f, 45f, false);
             trackClip = Tone("HustleByEarTrack", 0.1f, 700f, 30f, false);
         }

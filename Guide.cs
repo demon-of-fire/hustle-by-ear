@@ -44,6 +44,7 @@ namespace HustleByEar
                 "Shift Page Down and Shift Page Up: next and previous category of objects: everything, doors, computers, seats, people, items, other objects.",
                 "Page Down and Page Up: next and previous object in the category, nearest first.",
                 "Home and End: first and last object in the category.",
+                "Alt and a letter: next object in the category that starts with that letter. Alt Shift and the letter: previous one.",
                 "Enter: walk to the selected object and use it. With a person selected, go to them.",
                 "Shift End, or J: tracker on or off, a sound that leads you to the selected object.",
                 "Shift Delete, or Backspace: walk to the selected object without using it. Any movement key stops.",
@@ -91,6 +92,7 @@ namespace HustleByEar
             new Section { Title = Computer, Lines = new[]
             {
                 "Up and down arrows: move. Home and End: first and last. Enter: use.",
+                "A letter: next line that starts with it. Shift and the letter: previous one. V stays the microphone key, B jumps between products in the shop, and G guesses on the trace globe.",
                 "Left and right arrows: change a slider or a list.",
                 "Tab and Shift Tab: next and previous window, the desktop and the taskbar.",
                 "F6: taskbar, with every running app, the time left, money, clock out and power.",
@@ -127,6 +129,7 @@ namespace HustleByEar
                 "Enter or Space: use a control, or start typing in a text box.",
                 "Left and right arrows: change a slider, a dropdown or a row of tabs. Control Tab: next settings tab.",
                 "Home and End: first and last. Page Up and Page Down: ten items.",
+                "A letter: next item that starts with it, also in dropdown lists and in this guide. Shift and the letter: previous one. In menus V stays the microphone key.",
                 "Escape: go back, or stop typing.",
             } },
             new Section { Title = "Playing with friends", Lines = new[]
@@ -179,7 +182,7 @@ namespace HustleByEar
                     return true;
                 }
                 if (kb.f1Key.wasPressedThisFrame) SayKeys();
-                if (!kb.f5Key.wasPressedThisFrame) return false;
+                if (!kb.f5Key.wasPressedThisFrame || FirstLetter.Alt(kb)) return false;
                 Open = true;
                 blocked = InputSystem.ListEnabledActions();
                 foreach (InputAction a in blocked) a.Disable();
@@ -197,6 +200,11 @@ namespace HustleByEar
             else if (kb.pageUpKey.wasPressedThisFrame) Jump(-1);
             else if (kb.homeKey.wasPressedThisFrame) { line = 0; Read(); }
             else if (kb.endKey.wasPressedThisFrame) { line = Sections[section].Lines.Length - 1; Read(); }
+            else
+            {
+                int to = FirstLetter.Next(kb, Sections[section].Lines.Length, line, i => Sections[section].Lines[i], micKey: false);
+                if (to >= 0) { line = to; Read(); }
+            }
             return true;
         }
 

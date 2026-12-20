@@ -22,6 +22,7 @@ namespace HustleByEar
         public void PatchGuns(Harmony harmony)
         {
             current = this;
+            PatchRecoil(harmony);
             MethodInfo fire = AccessTools.Method(typeof(RaycastWeapon), "FireChargedWeapon"), ray = AccessTools.Method(typeof(RaycastWeapon), "FireRayFromRay");
             if (fire == null || ray == null) { Plugin.Log.LogWarning("Guns: the game's fire methods were not found"); return; }
             harmony.Patch(fire, prefix: new HarmonyMethod(typeof(Navigation), nameof(BeforeShot)), postfix: new HarmonyMethod(typeof(Navigation), nameof(AfterShot)));

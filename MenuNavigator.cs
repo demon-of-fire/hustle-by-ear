@@ -125,6 +125,11 @@ namespace HustleByEar
             else if (kb.homeKey.wasPressedThisFrame) Jump(0);
             else if (kb.endKey.wasPressedThisFrame) Jump(int.MaxValue);
             else if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame) Activate();
+            else
+            {
+                int to = FirstLetter.Next(kb, items.Count, index, i => items[i].Text);
+                if (to >= 0) Jump(to);
+            }
         }
 
         // Pressed now, or held long enough to repeat.
@@ -949,7 +954,7 @@ namespace HustleByEar
             else if (kb.endKey.wasPressedThisFrame) to = n - 1;
             else
             {
-                to = LetterJump(kb);
+                to = FirstLetter.Next(kb, n, popupIndex, i => UiText.Clean(Part<string>(popupItems[i], "name")), micKey: false);
                 if (to < 0) return;
             }
             string edge = to < 0 ? "Top. " : to >= n ? "Bottom. " : "";
@@ -957,22 +962,6 @@ namespace HustleByEar
             VisualElement el = Part<VisualElement>(popupItems[popupIndex], "element");
             try { el?.GetFirstAncestorOfType<ScrollView>()?.ScrollTo(el); } catch (Exception) { }
             Speech.Say(edge + PopupText(popupIndex), true);
-        }
-
-        // A letter goes to the next entry that starts with it.
-        private static int LetterJump(Keyboard kb)
-        {
-            for (int k = 0; k < 26; k++)
-            {
-                if (!kb[Key.A + k].wasPressedThisFrame) continue;
-                for (int s = 1; s <= popupItems.Count; s++)
-                {
-                    int i = (popupIndex + s) % popupItems.Count;
-                    string name = UiText.Clean(Part<string>(popupItems[i], "name"));
-                    if (name.Length > 0 && char.ToLowerInvariant(name[0]) == 'a' + k) return i;
-                }
-            }
-            return -1;
         }
 
         private static void ChoosePopup()
