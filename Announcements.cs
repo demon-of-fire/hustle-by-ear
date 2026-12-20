@@ -157,14 +157,37 @@ namespace HustleByEar
             Speech.Say(day + (gm.IsReviewPhase ? ", the day is over" : gm.WaitingForDayStartDoor ? ", not started yet" : ""), true);
         }
 
+        // The player's balance in the campaign day that is about to be continued. Only the host has it.
+        private static long? SavedMoney(ScammerGameManager gm, PlayerName me)
+        {
+            try
+            {
+                if (gm.IsArcadeMode || !Mirror.NetworkServer.active || (bool)AccessTools.Field(typeof(ScammerGameManager), "startFreshRun").GetValue(gm)) return null;
+                var day = AccessTools.Field(typeof(ScammerGameManager), "pendingDayCheckpoint").GetValue(gm) as ScammerDayCheckpoint;
+                if (day == null && AccessTools.Property(typeof(ScammerGameManager), "DaySaveStore").GetValue(gm) is ScammerDaySaveStore store) foreach (ScammerRunFile run in store.List(out _)) { day = run.GetResumeCheckpoint(); break; } // the run the day door continues
+                if (day == null) return null;
+                foreach (ScammerSavedPlayer p in day.Players) if (p.SteamId == me.steamId) return p.Money;
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("Saved money: " + e.Message); }
+            return null;
+        }
+
         public static void SayMoney()
         {
             var say = new List<string>();
             PlayerName me = PlayerInteractor.LocalPlayerInstance != null ? PlayerInteractor.LocalPlayerInstance.GetComponentInParent<PlayerName>() : null;
-            if (me != null) say.Add("You have " + me.Money.ToString("N0") + " dollars of your own");
             ScammerGameManager gm = ScammerGameManager.Instance;
-            if (gm == null || !gm.ScammerGameStarted) say.Add("The run has not started, so there is no team target yet");
-            else if (gm.IsFrenzyMode)
+            if (gm == null || !gm.ScammerGameStarted)
+            {
+                // The game loads the balance when the day door opens and shows 0 until then.
+                long? saved = gm != null && me != null ? SavedMoney(gm, me) : null;
+                if (saved != null) say.Add("You have " + saved.Value.ToString("N0") + " dollars of your own saved. The game gives it to you when the day starts");
+                else if (me != null) say.Add("Your money and the team target come when the day starts");
+                Speech.Say(say.Count == 0 ? "No money to read right now" : UiText.JoinSentences(say), true);
+                return;
+            }
+            if (me != null) say.Add("You have " + me.Money.ToString("N0") + " dollars of your own");
+            if (gm.IsFrenzyMode)
                 say.Add("The team finished " + gm.FrenzyScamCount + " of " + gm.Quota + " scams" + (gm.FrenzyScamCount >= gm.Quota ? ", target reached" : ", " + (gm.Quota - gm.FrenzyScamCount) + " to go"));
             else
                 say.Add("The team made " + gm.MoneyPool.ToString("N0") + " of " + gm.Quota.ToString("N0") + " dollars" + (gm.MoneyRemaining > 0 ? ", " + gm.MoneyRemaining.ToString("N0") + " to go" : ", target reached"));
