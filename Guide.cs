@@ -52,7 +52,7 @@ namespace HustleByEar
                 "E: use what is in front of you, hold it for doors. E also drops what you carry.",
                 "Semicolon: left click, for example punch or drink. Apostrophe, the key right of semicolon: right click, for example carry someone.",
                 "N: go to the day door and start the day. M: go to a free work computer.",
-                "O: walk to the nearest closed door and open it.",
+                "O: walk to the nearest closed door and open it. You hear when the hold starts, when the door is open and when it fails. A floor entrance closes by itself after about 2 seconds.",
                 "Space: jump, or stand up from a chair. Shift Home: look straight ahead.",
                 "F3: wall sounds off, ahead only, or ahead plus openings. F4: object sounds on or off.",
                 "Minus: money, target and time left. Control C: copy the lobby invite code. Escape: pause menu.",

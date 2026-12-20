@@ -118,7 +118,9 @@ namespace HustleByEar
             }
             else if (walking) StopWalking(null);
             WatchDoor(pi);
+            WatchHold(pi);
             WatchOpeningDoor();
+            WatchNearDoors(pi);
             WatchUse(pi);
             Track(pi);
             if (wallsOn.Value) Walls(pi);
@@ -383,6 +385,8 @@ namespace HustleByEar
             pathIndex = 0;
             walking = true;
             doorsTried.Clear();
+            waitDoor = null;
+            doorFails = 0;
             doorWaitUntil = 0f;
             unstuckTries = 0;
             totalStuck = 0;
@@ -422,8 +426,25 @@ namespace HustleByEar
             c.isSprinting = true;
             float now = Time.unscaledTime;
             if (person != null && Flat(target, plannedGoal) > 1.5f && now >= nextFollow) { nextFollow = now + 1f; Replan(pi); } // people move
-            if (waitDoor != null && DoorIsOpen(waitDoor)) { waitDoor = null; doorWaitUntil = Mathf.Min(doorWaitUntil, now + 0.4f); }
-            if (now < doorWaitUntil) { c.movementVector = Vector2.zero; HoldProgress(pos); return; }
+            if (waitDoor != null && DoorIsOpen(waitDoor)) { Speech.Say("Door open", false); waitDoor = null; doorFails = 0; holdTarget = null; LevelAfterAim(); doorWaitUntil = Mathf.Min(doorWaitUntil, now + 0.4f); }
+            if (now < doorWaitUntil)
+            {
+                // The crosshair runs beside the player, so it can't reach a door that is too close. Step back for it.
+                bool tooClose = waitDoor != null && holdTarget != null && holdStart == 0f && !LookingAt(pi, waitDoor) && Flat(pos, TargetPoint(waitDoor)) < 1.6f;
+                c.isSprinting = false;
+                c.movementVector = tooClose ? new Vector2(0f, -0.6f) : Vector2.zero;
+                HoldProgress(pos);
+                return;
+            }
+            if (waitDoor != null)
+            {
+                Interactable shut = waitDoor;
+                waitDoor = null;
+                holdTarget = null;
+                LevelAfterAim();
+                if (++doorFails >= 2 && OnRoute(shut, pos, target)) { StopWalking("Stopped. " + ObjectLabel(shut).Split(',')[0] + " is in the way and did not open. Press O to open it, then Backspace to walk on."); return; }
+                if (OnRoute(shut, pos, target)) { doorsTried.Remove(shut); Speech.Say("The door did not open, trying again", false); }
+            }
             if (TryOpenDoorAhead(pi, target)) { c.movementVector = Vector2.zero; HoldProgress(pos); return; }
             // Sidestep for a moment to get around something, then re-plan.
             if (now < sidestepUntil)
@@ -516,6 +537,7 @@ namespace HustleByEar
         }
 
         private float doorWaitUntil, nextDoorCheck;
+        private int doorFails;
         // Doors close again by themselves once everyone has passed, and another player can open one just before
         // our own hold finishes, so a door is tried again after a short pause instead of being given up on.
         private readonly Dictionary<Interactable, float> doorsTried = new Dictionary<Interactable, float>();
@@ -524,13 +546,14 @@ namespace HustleByEar
         private bool TryOpenDoorAhead(PlayerInteractor pi, Vector3 goal)
         {
             if (Time.unscaledTime < nextDoorCheck) return false;
-            nextDoorCheck = Time.unscaledTime + 0.3f;
+            nextDoorCheck = Time.unscaledTime + 0.05f; // a sprint covers half a meter in 0.1 seconds
             Vector3 pos = pi.transform.position;
             Transform body = Body();
             Vector3 fwd = body != null ? Vector3.ProjectOnPlane(body.forward, Vector3.up).normalized : Vector3.forward;
             foreach (Interactable it in allInteractables)
             {
                 if (!(it is Door || it is FloorEntranceDoor) || it == null || !it.isActiveAndEnabled || !SameFloor(it, pos)) continue;
+                if (ReferenceEquals(it, selectedObject) && unstuckTries == 0) continue; // opened on arrival, from a spot with a clear view of it
                 if (doorsTried.TryGetValue(it, out float triedAt) && Time.unscaledTime - triedAt < 7f) continue;
                 if (it is Door sd && StartsDay(sd) && !sd.IsOpen && !ReferenceEquals(it, selectedObject))
                 {
@@ -538,7 +561,7 @@ namespace HustleByEar
                     // so that stays the player's choice: stop here and say what to press.
                     Vector3 gap = TargetPoint(it) - pos;
                     gap.y = 0f;
-                    if (gap.magnitude > 2.4f || Vector3.Dot(gap.normalized, fwd) < 0.2f) continue;
+                    if (gap.magnitude > 2.4f || Vector3.Dot(gap.normalized, fwd) < 0.2f || unstuckTries == 0 && !OnRoute(it, pos, goal)) continue;
                     deskAfterDoor = selectedObject is MonitorInteractable;
                     bool vote = ReviewVoteOpen(out bool voted, out string tally);
                     string say = vote && voted ? "The day door is closed and in the way. You already voted to continue, " + tally + ". I'll take you to the work computer when it opens."
@@ -553,7 +576,7 @@ namespace HustleByEar
                 if (it is FloorEntranceDoor f && f.IsOpen) continue;
                 Vector3 to = TargetPoint(it) - pos;
                 to.y = 0f;
-                if (to.magnitude > 1.8f || Vector3.Dot(to.normalized, fwd) < 0.3f) continue;
+                if (to.magnitude > 2.3f || Vector3.Dot(to.normalized, fwd) < 0.3f || unstuckTries == 0 && !OnRoute(it, pos, goal)) continue;
                 if (!it.CanInteract(pi)) continue;
                 doorsTried[it] = Time.unscaledTime;
                 Face(TargetPoint(it));
@@ -576,7 +599,7 @@ namespace HustleByEar
         {
             StopWalking(null);
             Action<PlayerInteractor> done = onArrive;
-            string hint = arriveHint;
+            string hint = arriveHint ?? (person == null && chosenObject != null ? DoorHint(chosenObject, PlayerInteractor.LocalPlayerInstance) : null);
             ClearGoal();
             if (done != null)
             {

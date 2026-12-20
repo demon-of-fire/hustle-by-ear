@@ -175,6 +175,7 @@ namespace HustleByEar
                 return;
             }
             if (it == null) return;
+            if (it is FloorEntranceDoor || it is Door plain && !StartsDay(plain) && !EndsShift(plain)) { UseDoor(it, pi); return; } // the same messages as the O key
             Face(TargetPoint(it));
             string label = ObjectLabel(it);
             if (it is HeldItemInteractable && pi.CurrentHeldItem != null) { Speech.Say("Your hands are full with " + Plugin.ObjectName(pi.CurrentHeldItem) + ". Press E to drop it first.", true); return; }
@@ -224,7 +225,11 @@ namespace HustleByEar
             {
                 string now = ObjectLabel(watchedUse);
                 if (now != watchedLabel) { Speech.Say(now + AfterUse(watchedUse), false); watchedLabel = now; if (!(watchedUse is CoffeeMachineInteractable)) watchedUse = null; else watchUntil = Time.unscaledTime + 6f; }
-                else if (Time.unscaledTime > watchUntil) watchedUse = null;
+                else if (Time.unscaledTime > watchUntil)
+                {
+                    if (watchedUse is HoldInteractable && !HoldFinished(watchedUse, watchUntil - 8f)) Speech.Say(watchedLabel.Split(',')[0] + " did not react. Press Enter to try again, and don't move until you hear the result.", false);
+                    watchedUse = null;
+                }
             }
             bool carrying = Carrying;
             if (carrying != carriedBefore)

@@ -94,6 +94,8 @@ namespace HustleByEar
                 case CoffeeMachineInteractable c:
                     string s = c.State.ToString();
                     return s == "Ready" ? ". Empty your hands, then press Enter to take it. Drinking it makes you faster for a while" : s == "Empty" ? ". Press Enter to brew coffee" : "";
+                case PackageDoor p:
+                    return p.CanInteract(PlayerInteractor.LocalPlayerInstance) ? "" : ". The parcel is inside now. Pick it in the Items category";
                 case BreakroomTvController _:
                     return ". Press Enter to switch it again";
             }

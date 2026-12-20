@@ -407,7 +407,7 @@ namespace HustleByEar
             if (steering) { aimUntil = 0f; holdTarget = null; LevelAfterAim(); return; }
             if (walking && now >= doorWaitUntil) return;
             if (holdTarget != null) StepHold(pi, now);
-            if (walking) return;
+            if (walking && holdTarget == null) return; // waiting at a door needs the aim as much as standing still does
             Transform body = Body();
             Camera cam = Camera.main;
             MetaPlayerController c = MetaPlayerController.Instance;
@@ -479,7 +479,7 @@ namespace HustleByEar
                 return;
             }
             selectedObject = door;
-            if (Flat(TargetPoint(door), pos) < 2f && !pi.isSitting) { UseDoor(door, pi); return; }
+            if (Flat(TargetPoint(door), pos) < 2.3f && !pi.isSitting && Sees(pos, door, pi)) { UseDoor(door, pi); return; }
             ClearGoal();
             arriveRadius = 1.7f;
             onArrive = p => UseDoor(door, p);
@@ -502,7 +502,12 @@ namespace HustleByEar
         private void WatchOpeningDoor()
         {
             if (openingDoor == null) return;
-            if (DoorIsOpen(openingDoor)) { openingDoor = null; Speech.Say("The door is open. Walk forward.", true); }
+            if (DoorIsOpen(openingDoor))
+            {
+                DoorOpened(openingDoor);
+                Speech.Say("The door is open. Walk forward" + (openingDoor is FloorEntranceDoor ? " now, it closes by itself after about 2 seconds." : "."), true);
+                openingDoor = null;
+            }
             else if (Time.unscaledTime > openingGiveUpAt) { openingDoor = null; Speech.Say("The door did not open. Press " + openDoorKey.Value + " to try again, and hold still.", true); }
         }
 
