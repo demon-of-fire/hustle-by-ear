@@ -47,6 +47,7 @@ namespace HustleByEar
             if (current == null || !__instance.isLocalPlayer || !HoldsWeapon(pi) || BossFight.Fighting(out _, out _)) return true; // the boss fight aims by itself
             shooter = current;
             current.shotHits.Clear();
+            current.inFront = null;
             current.shotProblem = null;
             current.shotTurn = null;
             Interactor who = current.person;
@@ -58,7 +59,9 @@ namespace HustleByEar
             Face(current.shotWay != Vector3.zero ? current.shotStart + current.shotWay * 10f : PersonAim(who)); // the next shot and anything that flies out of the barrel follow the player's view
             current.followed = who;
             aimUntil = Time.unscaledTime + 4f;
-            if (problem == null) return true;
+            if (problem == null) current.inFront = null;
+            else if (current.shotWay != Vector3.zero) current.shotProblem = problem; // someone else stands in the way, so the shot goes to them
+            if (problem == null || current.shotWay != Vector3.zero) return true;
             shooter = null;
             UiHandler.Instance?.CancelBar(1); // the charge bar
             Speech.Say("Not fired. " + problem + ". Press Enter to walk closer, or pick someone else.", true);
@@ -89,10 +92,11 @@ namespace HustleByEar
         }
 
         private Vector3 shotStart, shotWay;
+        private Interactor inFront;
         private readonly List<Vector3> bodyPoints = new List<Vector3>();
 
         // Looks for a part of the person that nothing covers, for example the head above a desk wall. Null when there is one,
-        // otherwise what is in the way.
+        // otherwise what is in the way. If that is another person, start and way lead to them.
         private string FindShot(RaycastWeapon gun, Interactor who, out Vector3 start, out Vector3 way)
         {
             way = Vector3.zero;
@@ -116,6 +120,7 @@ namespace HustleByEar
                     foreach (int to in new[] { 0, -1, 1 }) bodyPoints.Add(feet + Vector3.up * height + side * to);
             Transform mine = me.transform.root, gunRoot = me.CurrentHeldItem.transform.root;
             RaycastHit block = default;
+            inFront = null;
             foreach (Vector3 at in bodyPoints)
             {
                 Vector3 to = (at - head).normalized;
@@ -126,8 +131,14 @@ namespace HustleByEar
                     if (own.transform.root == mine || own.transform.root == gunRoot) skip = Mathf.Max(skip, own.distance + 0.3f);
                 Vector3 from = head + to * Mathf.Min(skip, far * 0.8f);
                 if (!Physics.Raycast(from, to, out RaycastHit first, reach, mask, QueryTriggerInteraction.Ignore)) continue;
-                if (VictimOf(first) == who) { start = from; way = to; return null; }
+                if (VictimOf(first) == who) { start = from; way = to; inFront = null; return null; }
                 if (block.collider == null) block = first;
+                Interactor other = VictimOf(first);
+                if (inFront != null || other == null || ReferenceEquals(other, me) || Vector3.Distance(head, first.point) > far) continue;
+                inFront = other;
+                block = first;
+                start = from;
+                way = to;
             }
             return Blocker(block) + " is between you and " + PersonName(who);
         }
@@ -170,7 +181,7 @@ namespace HustleByEar
             Navigation n = shooter;
             shooter = null;
             if (n == null) return;
-            n.WatchVictim(n.shotAt != null && n.shotHits.Contains(LabelOf(n.shotAt)) ? n.shotAt : null);
+            n.WatchVictim(n.shotAt != null && n.shotHits.Contains(LabelOf(n.shotAt)) ? n.shotAt : n.inFront != null && n.shotHits.Contains(LabelOf(n.inFront)) ? n.inFront : null);
             if (n.shotHits.Count > 0)
             {
                 bool other = n.shotAt != null && !n.shotHits.Contains(LabelOf(n.shotAt));
