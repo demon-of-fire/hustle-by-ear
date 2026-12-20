@@ -11,10 +11,10 @@ namespace HustleByEar
         private static readonly Dictionary<string, string> Tips = new Dictionary<string, string>
         {
             ["ScamazonPackage"] = "This is a parcel. Hold semicolon for 2 seconds to open it",
-            ["AkInteractable"] = "Pick a person in the People category first. It fires one long burst, then it is used up",
-            ["JavelinInteractable"] = "Pick a person in the People category first, and stay far away from them. It has one missile",
-            ["PepperSprayInteractable"] = "Pick a person and press Enter to stand in front of them, then spray. It blurs their screen",
-            ["SmokeBombInteractable"] = "Then press E to throw it",
+            ["AkInteractable"] = "It locks on to the nearest person it can hit. It fires one long burst, then it is used up",
+            ["JavelinInteractable"] = "It locks on to the nearest person at least 10 meters away. It has one missile",
+            ["PepperSprayInteractable"] = "It locks on to the nearest player, only close up. Hold to spray. It blurs their screen",
+            ["SmokeBombInteractable"] = "Then press E to throw it at the person you are locked on to",
             ["PlantablePlaneBombInteractable"] = "Keep holding until it says planted, then get away",
             ["C4DetonatorHeldItem"] = "Place a charge, walk away, then detonate within 1 minute",
             ["BoomVestInteractable"] = "Careful: talking loudly into your microphone makes it explode",
@@ -24,10 +24,10 @@ namespace HustleByEar
 
         private static string Tip(HeldItemInteractable held)
         {
-            if (held is DynamiteInteractable) return "Then press E to throw it, and get away";
+            if (held is DynamiteInteractable) return "Then press E to throw it at the person you are locked on to, and get away";
             foreach (MonoBehaviour part in held.GetComponents<MonoBehaviour>())
                 if (part != null && Tips.TryGetValue(part.GetType().Name, out string tip)) return tip;
-            return HoldsWeapon(PlayerInteractor.LocalPlayerInstance) ? "It aims at the person you picked in the People category. Wait for the words clear shot" : "";
+            return HoldsWeapon(PlayerInteractor.LocalPlayerInstance) ? "It locks on to the nearest person it can hit. Wait for the words locked on. Y takes the next person" : "";
         }
 
         private static bool CanPutAway(HeldItemInteractable held)

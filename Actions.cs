@@ -242,6 +242,7 @@ namespace HustleByEar
             WatchStorage(pi);
             WatchExplosives(pi);
             WatchShot(pi);
+            WatchLock(pi);
             HeldItemInteractable held = pi.CurrentHeldItem;
             if (ReferenceEquals(held, heldBefore)) return;
             if (held == null) Speech.Say("Your hands are empty", false);

@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace HustleByEar
 {
-    // Shots go to the person picked in the People category when nothing is in between, and every shot says what it did.
+    // Shots go to the person picked in the People category, or the one locked on to (LockOn.cs), when nothing is in between, and every shot says what it did.
     internal partial class Navigation
     {
         private static readonly FieldInfo reachOf = AccessTools.Field(typeof(RaycastWeapon), "maxDistance"), maskOf = AccessTools.Field(typeof(RaycastWeapon), "layerMask");
@@ -23,6 +23,8 @@ namespace HustleByEar
         {
             current = this;
             PatchRecoil(harmony);
+            try { PatchLockOn(harmony); }
+            catch (Exception e) { Plugin.Log.LogWarning("Lock on: " + e.Message); }
             MethodInfo fire = AccessTools.Method(typeof(RaycastWeapon), "FireChargedWeapon"), ray = AccessTools.Method(typeof(RaycastWeapon), "FireRayFromRay");
             if (fire == null || ray == null) { Plugin.Log.LogWarning("Guns: the game's fire methods were not found"); return; }
             harmony.Patch(fire, prefix: new HarmonyMethod(typeof(Navigation), nameof(BeforeShot)), postfix: new HarmonyMethod(typeof(Navigation), nameof(AfterShot)));
@@ -45,17 +47,17 @@ namespace HustleByEar
         {
             shooter = null;
             PlayerInteractor pi = PlayerInteractor.LocalPlayerInstance;
-            if (current == null || !__instance.isLocalPlayer || !HoldsWeapon(pi) || BossFight.Fighting(out _, out _)) return true; // the boss fight aims by itself
+            if (current == null || !__instance.isLocalPlayer || pi == null || BossFight.Fighting(out _, out _)) return true; // the boss fight aims by itself
+            if (!HoldsWeapon(pi)) { current.AimPunch(__instance, pi); return true; }
             shooter = current;
             current.shotHits.Clear();
             current.inFront = null;
             current.shotProblem = null;
             current.shotTurn = null;
-            Interactor who = current.person;
-            current.shotAt = who != null && Present(who) && OnFloor(PersonPos(who), pi.transform.position) ? who : null;
+            Interactor who = current.shotAt = current.TargetNow(pi);
             if (current.shotAt == null) return true;
             string problem = null;
-            try { problem = current.FindShot(__instance, who, out current.shotStart, out current.shotWay); }
+            try { problem = current.FindShot(__instance, ReachOf(Arm.Gun, pi, __instance), who, out current.shotStart, out current.shotWay); }
             catch (Exception e) { Plugin.Log.LogWarning("Finding a clear shot failed: " + e.Message); current.shotWay = Vector3.zero; }
             Face(current.shotWay != Vector3.zero ? current.shotStart + current.shotWay * 10f : PersonAim(who)); // the next shot and anything that flies out of the barrel follow the player's view
             current.followed = who;
@@ -69,9 +71,33 @@ namespace HustleByEar
             return false;
         }
 
+        // A punch goes to someone within arm's reach. No extra speech, because a hit already has its own sound.
+        private void AimPunch(RaycastWeapon gun, PlayerInteractor pi)
+        {
+            punchWay = Vector3.zero;
+            if (pi.CurrentHeldItem != null || Carrying) return;
+            try
+            {
+                Interactor who = TargetNow(pi);
+                if (who == null || FindShot(gun, ReachOf(Arm.Fists, pi, gun), who, out punchStart, out Vector3 way) != null) return;
+                punchWay = way;
+                Face(PersonAim(who));
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("Aiming the punch failed: " + e.Message); }
+        }
+
+        private Vector3 punchStart, punchWay;
+
         private static void AimShot(RaycastWeapon __instance, ref Ray ray)
         {
-            if (shooter == null || !__instance.isLocalPlayer) return;
+            if (!__instance.isLocalPlayer) return;
+            if (shooter == null)
+            {
+                if (current == null || current.punchWay == Vector3.zero) return;
+                ray = new Ray(current.punchStart, current.punchWay);
+                current.punchWay = Vector3.zero;
+                return;
+            }
             try { shooter.Aim(__instance, ref ray); }
             catch (Exception e) { Plugin.Log.LogWarning("Aiming the shot failed: " + e.Message); }
         }
@@ -98,11 +124,9 @@ namespace HustleByEar
 
         // Looks for a part of the person that nothing covers, for example the head above a desk wall. Null when there is one,
         // otherwise what is in the way. If that is another person, start and way lead to them.
-        private string FindShot(RaycastWeapon gun, Interactor who, out Vector3 start, out Vector3 way)
+        private string FindShot(RaycastWeapon gun, float reach, Interactor who, out Vector3 start, out Vector3 way)
         {
             way = Vector3.zero;
-            gun.SetInteractDistance();
-            float reach = (float)reachOf.GetValue(gun);
             LayerMask mask = (LayerMask)maskOf.GetValue(gun);
             PlayerInteractor me = PlayerInteractor.LocalPlayerInstance;
             // From the head, because the camera stands behind the player and would hit the player first after a turn.
@@ -119,7 +143,7 @@ namespace HustleByEar
             if (!IsDown(who))
                 foreach (float height in new[] { 1.65f, 1.4f, 1.1f, 0.7f, 0.3f })
                     foreach (int to in new[] { 0, -1, 1 }) bodyPoints.Add(feet + Vector3.up * height + side * to);
-            Transform mine = me.transform.root, gunRoot = me.CurrentHeldItem.transform.root;
+            Transform mine = me.transform.root, gunRoot = me.CurrentHeldItem != null ? me.CurrentHeldItem.transform.root : mine;
             RaycastHit block = default;
             inFront = null;
             foreach (Vector3 at in bodyPoints)
@@ -166,7 +190,8 @@ namespace HustleByEar
             Interactor who = person;
             if (who == null || !HoldsWeapon(pi) || !Present(who) || IsDown(who) || !OnFloor(PersonPos(who), pi.transform.position) || BossFight.Fighting(out _, out _)) { clearBefore = false; return; }
             if (!ReferenceEquals(who, clearFor)) { clearFor = who; clearBefore = false; clearSaidAt = -100f; }
-            bool clear = FindShot(pi.GetComponent<RaycastWeapon>(), who, out _, out _) == null;
+            RaycastWeapon gun = pi.GetComponent<RaycastWeapon>();
+            bool clear = FindShot(gun, ReachOf(Arm.Gun, pi, gun), who, out _, out _) == null;
             if (clear && !clearBefore && Time.unscaledTime > clearSaidAt + 4f) { clearSaidAt = Time.unscaledTime; Speech.Say("Clear shot at " + PersonName(who), false); }
             clearBefore = clear;
         }
@@ -188,7 +213,7 @@ namespace HustleByEar
                 bool other = n.shotAt != null && !n.shotHits.Contains(LabelOf(n.shotAt));
                 Speech.Say("Hit " + string.Join(" and ", n.shotHits) + (other ? ", not " + PersonName(n.shotAt) + (n.shotProblem != null ? ". " + n.shotProblem : "") + "." : ""), true);
             }
-            else Speech.Say("Missed. " + (n.shotProblem ?? (n.shotAt != null ? PersonName(n.shotAt) + " was not hit" : "Pick someone in the People category first, then the shot goes to them")) + ".", true);
+            else Speech.Say("Missed. " + (n.shotProblem ?? (n.shotAt != null ? PersonName(n.shotAt) + " was not hit" : "Nobody was in reach with a clear line")) + ".", true);
         }
 
         // Says it when the person goes down, because a hit alone does not show that.
@@ -218,17 +243,19 @@ namespace HustleByEar
         }
 
         // The AK-47 and the missile launcher have their own firing code, which shoots where the player looks.
-        private static void BeforeBurst(AkInteractable __instance)
+        // They work only once, so with lock on they are held back while nobody can be hit.
+        private static bool BeforeBurst(AkInteractable __instance)
         {
             HeldItemInteractable held = __instance.GetComponent<HeldItemInteractable>();
-            if (held == null || !ReferenceEquals(held.Holder, PlayerInteractor.LocalPlayerInstance)) return;
-            current?.AimView("Firing");
+            if (held == null || !ReferenceEquals(held.Holder, PlayerInteractor.LocalPlayerInstance) || current == null) return true;
+            return current.AimView("Firing") || !current.lockOn.Value;
         }
 
         private static bool MissileTarget(JavelinInteractable __instance, ref Vector3 pos, ref bool __result)
         {
-            if (current == null || !current.AimView("Missile fired")) return true;
-            pos = PersonAim(current.person);
+            if (current == null) return true;
+            if (!current.AimView("Missile fired")) { __result = false; return !current.lockOn.Value; }
+            pos = PersonAim(current.followed);
             __result = true;
             return false;
         }
@@ -238,17 +265,18 @@ namespace HustleByEar
         private bool AimView(string what)
         {
             PlayerInteractor pi = PlayerInteractor.LocalPlayerInstance;
-            if (person == null || !Present(person) || !OnFloor(PersonPos(person), pi.transform.position)) 
+            Interactor who = TargetNow(pi);
+            if (who == null)
             {
-                if (Time.unscaledTime > aheadSaidUntil) Speech.Say(what + " straight ahead. Nobody was picked in the People category.", true);
+                if (Time.unscaledTime > aheadSaidUntil) Speech.Say(lockOn.Value ? "Not fired. Nobody can be hit from here. It works only once, so it waits." : what + " straight ahead. Nobody was picked in the People category.", true);
                 aheadSaidUntil = Time.unscaledTime + 1f; // asked again every frame while the key is held
                 return false;
             }
-            Face(PersonAim(person));
-            followed = person;
+            Face(PersonAim(who));
+            followed = who;
             aimUntil = Time.unscaledTime + 5f;
-            WatchVictim(person);
-            Speech.Say(what + " at " + LabelOf(person) + ", " + Meters(Flat(PersonPos(person), pi.transform.position)), true);
+            WatchVictim(who);
+            Speech.Say(what + " at " + LabelOf(who) + ", " + Meters(Flat(PersonPos(who), pi.transform.position)), true);
             return true;
         }
 

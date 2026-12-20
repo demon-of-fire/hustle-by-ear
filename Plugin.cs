@@ -185,6 +185,7 @@ namespace HustleByEar
             ResetSave.Init(Config);
             CallValues.Init(Config, harmony);
             BossFight.Init(Config, harmony);
+            Updater.Init(Config, this, Info.Location);
             SceneManager.activeSceneChanged += (from, to) =>
             {
                 lastFocused = null;
@@ -193,7 +194,7 @@ namespace HustleByEar
                 Log.LogInfo("Scene: " + to.name);
             };
             Log.LogInfo("Hustle by Ear loaded");
-            Speech.Say("Hustle by Ear loaded. In menus, arrow keys move, Enter selects. F1 says the keys, F5 opens the guide.", true);
+            Speech.Say("Hustle by Ear " + Updater.Version + " loaded. In menus, arrow keys move, Enter selects. F1 says the keys, F5 opens the guide.", true);
         }
 
         private void Update()

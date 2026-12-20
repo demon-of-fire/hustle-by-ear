@@ -1,6 +1,6 @@
 # Hustle by Ear
 
-A screen reader mod for the game Scam With Your Friends, by demon of fire. It speaks through NVDA on Windows and LINDA on Linux. Neither the mod nor its installer goes online.
+A screen reader mod for the game Scam With Your Friends, by demon of fire. It speaks through NVDA on Windows and LINDA on Linux. The installer never goes online. When the game starts, the mod looks on GitHub for a newer version, downloads it and uses it from the next start. To switch that off, set Automatic to false under Updates in BepInEx/config/demonoffire.hustlebyear.cfg.
 
 On Windows: close the game, run `Hustle by Ear.exe`, answer Yes, then start the game from Steam with NVDA running.
 
@@ -46,6 +46,7 @@ Inside the game, F5 opens this same guide and F1 speaks the keys for the place y
 - H: what you can do right now, and with which keys.
 - E: use what is in front of you, hold it for doors. E also drops what you carry.
 - Semicolon: left click, for example punch or drink. Apostrophe, the key right of semicolon: right click, for example carry someone.
+- Y: with a weapon in hand, lock on to the next person. Shift Y: lock on off or on.
 - N: go to the day door and start the day. M: go to a free work computer.
 - O: walk to the nearest closed door and open it. You hear when the hold starts, when the door is open and when it fails. A floor entrance closes by itself after about 2 seconds.
 - Space: jump, or stand up from a chair. Shift Home: look straight ahead.
@@ -72,12 +73,13 @@ Inside the game, F5 opens this same guide and F1 speaks the keys for the place y
 - When you pick something up, the mod says what its keys do. H says it again.
 - Swapping: you can have one thing in your hand and one put away. Hold R for about 2 seconds to put away what you hold, then pick up the second thing. To swap, hold R again: the first thing drops on the floor. Press E to throw what you hold, then Enter to pick the first one up. With empty hands, R gives it straight back. H says what is put away.
 - If you are knocked down or jump a lot while you are full, what you put away falls out. E throws what you hold.
-- Aiming: choose a person in the People category with Page Down, then shoot with semicolon. You don't have to turn. The shot goes to them if nothing is in between. The mod says hit, missed and why, and when they are down. Backslash says how far away they are.
+- Lock on: with a weapon in hand, the mod locks on to the nearest person it can hit and says locked on and the name. Shoot with semicolon and it aims for you. Y locks on to the next person. Shift Y turns lock on off or on. Punches go to the nearest person in reach. A lit dynamite, flashbang or smoke bomb is thrown at the person you are locked on to.
+- To aim at one certain person, choose them in the People category with Page Down. They come first, before the lock. You don't have to turn. The shot goes to them if nothing is in between. The mod says hit, missed and why, and when they are down. Backslash says how far away they are.
 - Taser, 350 dollars: hold semicolon. It reaches about 40 meters and knocks people down. Batton, 45 dollars: semicolon hits. It only works close up, so press Enter on the person first. Bear Mace, 35 dollars: stand in front of them and hold semicolon.
-- With a gun in hand and a person picked in the People category, you hear clear shot when nothing is in the way. Glass and walls stop a shot: it is not fired, and you hear what is in the way. If another person stands in the way, the shot is fired and hits them. Players can be hit too, unless the host has turned that off.
+- With a gun in hand and a person picked in the People category, you hear clear shot when nothing is in the way. Lock on skips people it can't hit. Glass and walls stop a shot: it is not fired, and you hear what is in the way. If another person stands in the way, the shot is fired and hits them. Players can be hit too, unless the host has turned that off.
 - Traq Gun, 600 dollars: hold semicolon, reaches about 40 meters. Conflict Resolution Shotgun, 650 dollars: hold semicolon, reaches about 13 meters. Remote-Work Sniper, 1800 dollars, day 7: hold semicolon, you don't need the aim key.
-- AK-47, 1200 dollars, day 7: one long burst, then it is used up. Javelin, 5000 dollars, day 10: one missile, stay far away from the target.
-- Smoke Bomb, 25 dollars, and Flashbang, 75 dollars: semicolon starts it, then E throws it. It flies where you face. Don't stand in front of a chair, door or locker, because E would use that instead of throwing. Dynamite, 100 dollars, day 8: press semicolon again and again until it burns, then E throws it.
+- AK-47, 1200 dollars, day 7: one long burst, then it is used up. Javelin, 5000 dollars, day 10: one missile, it locks on to people at least 10 meters away. With lock on, both wait while nobody can be hit, so they are not wasted.
+- Smoke Bomb, 25 dollars, and Flashbang, 75 dollars: semicolon starts it, then E throws it. It flies at the person you are locked on to, or where you face. Don't stand in front of a chair, door or locker, because E would use that instead of throwing. Dynamite, 100 dollars, day 8: press semicolon again and again until it burns, then E throws it.
 - Plantable C4, 300 dollars, day 8: hold semicolon to plant it, then get away within 45 seconds. C4 Detonator, 250 dollars, day 8: semicolon places a charge on whatever is in front of you or on the floor, up to 3, and apostrophe sets them off. The game removes a charge after 1 minute. It can't be put away with R.
 - One-Way Team-Building Vest, 800 dollars, day 9: it explodes when you talk loudly into your microphone. Karaoke Microphone, 50 dollars, day 3: the whole office hears you while you hold it.
 - Drinks and food: semicolon drinks or eats, where the item has that. Polaroid camera, 100 dollars, day 3: semicolon takes a picture, apostrophe turns it to yourself.
