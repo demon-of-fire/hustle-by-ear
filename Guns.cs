@@ -39,21 +39,30 @@ namespace HustleByEar
             return w != null && w.HasUsableWeapon && !w.IsCurrentWeaponUnarmed && !w.IsCurrentWeaponScannerWand;
         }
 
-        private static void BeforeShot(RaycastWeapon __instance)
+        // False holds the shot back, so a blocked one costs nothing.
+        private static bool BeforeShot(RaycastWeapon __instance)
         {
             shooter = null;
             PlayerInteractor pi = PlayerInteractor.LocalPlayerInstance;
-            if (current == null || !__instance.isLocalPlayer || !HoldsWeapon(pi) || BossFight.Fighting(out _, out _)) return; // the boss fight aims by itself
+            if (current == null || !__instance.isLocalPlayer || !HoldsWeapon(pi) || BossFight.Fighting(out _, out _)) return true; // the boss fight aims by itself
             shooter = current;
             current.shotHits.Clear();
             current.shotProblem = null;
             current.shotTurn = null;
             Interactor who = current.person;
             current.shotAt = who != null && Present(who) && OnFloor(PersonPos(who), pi.transform.position) ? who : null;
-            if (current.shotAt == null) return;
-            Face(PersonAim(who)); // the next shot and anything that flies out of the barrel follow the player's view
+            if (current.shotAt == null) return true;
+            string problem = null;
+            try { problem = current.FindShot(__instance, who, out current.shotStart, out current.shotWay); }
+            catch (Exception e) { Plugin.Log.LogWarning("Finding a clear shot failed: " + e.Message); current.shotWay = Vector3.zero; }
+            Face(current.shotWay != Vector3.zero ? current.shotStart + current.shotWay * 10f : PersonAim(who)); // the next shot and anything that flies out of the barrel follow the player's view
             current.followed = who;
             aimUntil = Time.unscaledTime + 4f;
+            if (problem == null) return true;
+            shooter = null;
+            UiHandler.Instance?.CancelBar(1); // the charge bar
+            Speech.Say("Not fired. " + problem + ". Press Enter to walk closer, or pick someone else.", true);
+            return false;
         }
 
         private static void AimShot(RaycastWeapon __instance, ref Ray ray)
@@ -69,26 +78,7 @@ namespace HustleByEar
             float reach = (float)reachOf.GetValue(gun);
             LayerMask mask = (LayerMask)maskOf.GetValue(gun);
             PlayerInteractor me = PlayerInteractor.LocalPlayerInstance;
-            if (shotAt != null && shotTurn == null && shotProblem == null)
-            {
-                // From the head, because the camera stands behind the player and would hit the player first after a turn.
-                Vector3 head = me.transform.position + Vector3.up * 1.5f, at = PersonAim(shotAt);
-                Vector3 to = (at - head).normalized;
-                float far = Vector3.Distance(head, at);
-                // The gun in the player's own hands can be in the way, so start right behind it.
-                float skip = Mathf.Min(0.5f, far * 0.3f);
-                Transform mine = me.transform.root, gunRoot = me.CurrentHeldItem.transform.root;
-                foreach (RaycastHit own in Physics.RaycastAll(head, to, Mathf.Min(2f, far), mask, QueryTriggerInteraction.Ignore))
-                    if (own.transform.root == mine || own.transform.root == gunRoot) skip = Mathf.Max(skip, own.distance + 0.3f);
-                Vector3 start = head + to * Mathf.Min(skip, far * 0.8f);
-                if (far > reach) shotProblem = PersonName(shotAt) + " is " + Meters(far) + " away, this reaches " + Meters(reach);
-                else if (!Physics.Raycast(start, to, out RaycastHit first, reach, mask, QueryTriggerInteraction.Ignore) || VictimOf(first) != shotAt)
-                {
-                    shotProblem = "Something is between you and " + PersonName(shotAt);
-                    Plugin.Log.LogInfo("Shot: " + far.ToString("0.0") + " m to " + PersonName(shotAt) + ", reach " + reach.ToString("0.0") + ", met " + (first.collider != null ? first.collider.name + " of " + first.transform.root.name + " at " + first.distance.ToString("0.0") + " m" : "nothing"));
-                }
-                else { Plugin.Log.LogInfo("Shot: clear, " + far.ToString("0.0") + " m to " + PersonName(shotAt) + ", reach " + reach.ToString("0.0")); shotTurn = Quaternion.FromToRotation(ray.direction, to); shotStart = start; }
-            }
+            if (shotAt != null && shotTurn == null && shotWay != Vector3.zero) shotTurn = Quaternion.FromToRotation(ray.direction, shotWay);
             if (shotTurn != null) ray = new Ray(shotStart, shotTurn.Value * ray.direction); // pellets keep their spread
             if (!Physics.Raycast(ray, out RaycastHit hit, reach, mask, QueryTriggerInteraction.Ignore)) return;
             Interactor victim = VictimOf(hit);
@@ -98,7 +88,76 @@ namespace HustleByEar
             if (!shotHits.Contains(name)) shotHits.Add(name);
         }
 
-        private Vector3 shotStart;
+        private Vector3 shotStart, shotWay;
+        private readonly List<Vector3> bodyPoints = new List<Vector3>();
+
+        // Looks for a part of the person that nothing covers, for example the head above a desk wall. Null when there is one,
+        // otherwise what is in the way.
+        private string FindShot(RaycastWeapon gun, Interactor who, out Vector3 start, out Vector3 way)
+        {
+            way = Vector3.zero;
+            gun.SetInteractDistance();
+            float reach = (float)reachOf.GetValue(gun);
+            LayerMask mask = (LayerMask)maskOf.GetValue(gun);
+            PlayerInteractor me = PlayerInteractor.LocalPlayerInstance;
+            // From the head, because the camera stands behind the player and would hit the player first after a turn.
+            Vector3 head = me.transform.position + Vector3.up * 1.5f, middle = PersonAim(who);
+            start = head;
+            float away = Vector3.Distance(head, middle);
+            if (away > reach) return PersonName(who) + " is " + Meters(away) + " away, this reaches " + Meters(reach);
+            bodyPoints.Clear();
+            bodyPoints.Add(middle);
+            Mirror.NetworkIdentity id = who.GetComponentInParent<Mirror.NetworkIdentity>();
+            foreach (Collider c in (id != null ? id.transform : who.transform).GetComponentsInChildren<Collider>())
+                if (c.enabled && !c.isTrigger && (mask.value & (1 << c.gameObject.layer)) != 0 && bodyPoints.Count < 24) bodyPoints.Add(c.bounds.center);
+            Vector3 side = Vector3.Cross(Vector3.up, (middle - head).normalized).normalized * 0.18f, feet = PersonPos(who);
+            if (!IsDown(who))
+                foreach (float height in new[] { 1.65f, 1.4f, 1.1f, 0.7f, 0.3f })
+                    foreach (int to in new[] { 0, -1, 1 }) bodyPoints.Add(feet + Vector3.up * height + side * to);
+            Transform mine = me.transform.root, gunRoot = me.CurrentHeldItem.transform.root;
+            RaycastHit block = default;
+            foreach (Vector3 at in bodyPoints)
+            {
+                Vector3 to = (at - head).normalized;
+                float far = Vector3.Distance(head, at);
+                // The gun in the player's own hands can be in the way, so start right behind it.
+                float skip = Mathf.Min(0.5f, far * 0.3f);
+                foreach (RaycastHit own in Physics.RaycastAll(head, to, Mathf.Min(2f, far), mask, QueryTriggerInteraction.Ignore))
+                    if (own.transform.root == mine || own.transform.root == gunRoot) skip = Mathf.Max(skip, own.distance + 0.3f);
+                Vector3 from = head + to * Mathf.Min(skip, far * 0.8f);
+                if (!Physics.Raycast(from, to, out RaycastHit first, reach, mask, QueryTriggerInteraction.Ignore)) continue;
+                if (VictimOf(first) == who) { start = from; way = to; return null; }
+                if (block.collider == null) block = first;
+            }
+            return Blocker(block) + " is between you and " + PersonName(who);
+        }
+
+        private static string Blocker(RaycastHit hit)
+        {
+            if (hit.collider == null) return "Something";
+            Interactor other = VictimOf(hit);
+            if (other != null) return PersonName(other);
+            if (hit.collider.GetComponentInParent<OfficeGlassPane>() != null || hit.collider.name.IndexOf("glass", StringComparison.OrdinalIgnoreCase) >= 0) return "Glass";
+            if (hit.collider.name.IndexOf("cubicle", StringComparison.OrdinalIgnoreCase) >= 0) return "A cubicle wall";
+            if (hit.collider.name.IndexOf("door", StringComparison.OrdinalIgnoreCase) >= 0) return "A door";
+            return hit.collider.name.IndexOf("wall", StringComparison.OrdinalIgnoreCase) >= 0 || hit.collider.name.IndexOf("partition", StringComparison.OrdinalIgnoreCase) >= 0 ? "A wall" : "Something";
+        }
+
+        // With a gun in hand, says when the line to the picked person opens up.
+        private float nextShotLook, clearSaidAt = -100f;
+        private bool clearBefore;
+        private Interactor clearFor;
+        private void WatchShot(PlayerInteractor pi)
+        {
+            if (Time.unscaledTime < nextShotLook) return;
+            nextShotLook = Time.unscaledTime + 0.3f;
+            Interactor who = person;
+            if (who == null || !HoldsWeapon(pi) || !Present(who) || IsDown(who) || !OnFloor(PersonPos(who), pi.transform.position) || BossFight.Fighting(out _, out _)) { clearBefore = false; return; }
+            if (!ReferenceEquals(who, clearFor)) { clearFor = who; clearBefore = false; clearSaidAt = -100f; }
+            bool clear = FindShot(pi.GetComponent<RaycastWeapon>(), who, out _, out _) == null;
+            if (clear && !clearBefore && Time.unscaledTime > clearSaidAt + 4f) { clearSaidAt = Time.unscaledTime; Speech.Say("Clear shot at " + PersonName(who), false); }
+            clearBefore = clear;
+        }
 
         private static Interactor VictimOf(RaycastHit hit)
         {

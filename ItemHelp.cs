@@ -27,7 +27,7 @@ namespace HustleByEar
             if (held is DynamiteInteractable) return "Then press E to throw it, and get away";
             foreach (MonoBehaviour part in held.GetComponents<MonoBehaviour>())
                 if (part != null && Tips.TryGetValue(part.GetType().Name, out string tip)) return tip;
-            return HoldsWeapon(PlayerInteractor.LocalPlayerInstance) ? "It aims at the person you picked in the People category" : "";
+            return HoldsWeapon(PlayerInteractor.LocalPlayerInstance) ? "It aims at the person you picked in the People category. Wait for the words clear shot" : "";
         }
 
         private static bool CanPutAway(HeldItemInteractable held)
