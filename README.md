@@ -1,8 +1,10 @@
-# Hustle by Ear 3.0.0
+# Hustle by Ear
 
-A screen reader mod for the game Scam With Your Friends, by demon of fire. It speaks through NVDA. Neither the mod nor its installer goes online.
+A screen reader mod for the game Scam With Your Friends, by demon of fire. It speaks through NVDA on Windows and LINDA on Linux. Neither the mod nor its installer goes online.
 
-Install: close the game, run `Hustle by Ear.exe`, answer Yes, then start the game from Steam with NVDA running.
+On Windows: close the game, run `Hustle by Ear.exe`, answer Yes, then start the game from Steam with NVDA running.
+
+On Linux: see the Linux part at the end.
 
 Inside the game, F5 opens this same guide and F1 speaks the keys for the place you are in.
 
@@ -130,6 +132,24 @@ Inside the game, F5 opens this same guide and F1 speaks the keys for the place y
 - Beeps come from Mr Curry and speed up when he charges.
 - Slash: face him and hear how far he is. Semicolon: punch.
 
-## Credits
+## Linux
 
-The installer includes BepInEx (https://github.com/BepInEx/BepInEx) and the NVDA controller client (https://github.com/nvaccess/nvda).
+This part is new and has not been tested on a Linux PC yet.
+
+The game is a Windows game that Steam runs through Proton. LINDA (https://github.com/getlinda/linda) is NVDA for Linux, and it reads what the mod says. You need 64-bit Linux on an Intel or AMD processor, and a LINDA build with the Wine bridge. The Nix package has it.
+
+1. Install LINDA and the game. Start the game once, then close it.
+2. Download `Hustle-by-Ear-Linux.sh` and run `bash Hustle-by-Ear-Linux.sh` in its folder. Run a newer copy the same way to update.
+3. In Steam, open the game's Properties. Put the line the installer shows into Launch Options. It looks like this:
+
+```text
+WINEDLLOVERRIDES="winhttp=n,b" linda --wine-exec %command%
+```
+
+4. Start LINDA, then start the game.
+
+No speech? Close the game and run `bash Hustle-by-Ear-Linux.sh check`. It says which part is missing. To remove the mod, use `remove` in place of `check`.
+
+## Included software
+
+The installers include BepInEx (https://github.com/BepInEx/BepInEx) and the NVDA controller client (https://github.com/nvaccess/nvda).

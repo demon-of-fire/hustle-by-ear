@@ -3,3 +3,4 @@ obj/
 installer/build/
 *.exe
 *.dll
+installer/Hustle-by-Ear-Linux.sh
