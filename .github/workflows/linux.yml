@@ -35,6 +35,49 @@ jobs:
           path: |
             installer/Hustle-by-Ear-Linux.tar.gz
             installer/Hustle-by-Ear-Linux.deb
+            installer/Hustle-by-Ear-Linux.sh
             shots
-      - if: inputs.attach
-        run: gh release upload "$TAG" installer/Hustle-by-Ear-Linux.tar.gz installer/Hustle-by-Ear-Linux.deb installer/Hustle-by-Ear-Linux.sh --clobber
+  # The same files on other systems. CachyOS and Arch can't use a .deb, so they get the program from the tar.gz.
+  distros:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["debian:12", "debian:13", "ubuntu:22.04", "ubuntu:24.04", "ubuntu:26.04", "linuxmintd/mint22-amd64", "archlinux:latest", "cachyos/cachyos:latest", "fedora:latest"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-installer
+          path: files
+      - name: Test
+        run: |
+          cp files/installer/Hustle-by-Ear-Linux.* installer/
+          cat > in-container.sh <<'X'
+          set -eu
+          if command -v apt-get >/dev/null; then
+              export DEBIAN_FRONTEND=noninteractive
+              apt-get update -qq
+              apt-get install -y -qq file bsdutils >/dev/null
+              apt-get install -y ./installer/Hustle-by-Ear-Linux.deb | tail -3
+              hustle-by-ear --help
+          elif command -v pacman >/dev/null; then pacman -Sy --noconfirm --needed file util-linux procps-ng python diffutils systemd >/dev/null
+          else dnf install -y -q file util-linux util-linux-script procps-ng python3 diffutils systemd >/dev/null; fi
+          HBE_NO_WINDOWS=1 bash installer/test-linux.sh
+          if command -v apt-get >/dev/null; then apt-get remove -y -qq hustle-by-ear | tail -2; fi
+          X
+          docker run --rm --init -e USER=root -v "$PWD:/w" -w /w "${{ matrix.image }}" bash in-container.sh
+  attach:
+    if: inputs.attach
+    needs: distros
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-installer
+      - run: gh release upload "${{ inputs.tag }}" installer/Hustle-by-Ear-Linux.tar.gz installer/Hustle-by-Ear-Linux.deb installer/Hustle-by-Ear-Linux.sh --clobber
