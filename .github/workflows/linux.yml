@@ -69,9 +69,27 @@ jobs:
           if command -v apt-get >/dev/null; then apt-get remove -y -qq hustle-by-ear | tail -2; fi
           X
           docker run --rm --init -e USER=root -v "$PWD:/w" -w /w "${{ matrix.image }}" bash in-container.sh
+  # The Windows installer on the release must put exactly the release's mod file in the game folder.
+  windows:
+    if: inputs.tag
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - shell: pwsh
+        run: |
+          gh release download "${{ inputs.tag }}" -p Hustle.by.Ear.exe -p HustleByEar.dll
+          New-Item -ItemType Directory game | Out-Null
+          $p = Start-Process .\Hustle.by.Ear.exe -ArgumentList '/silent', "$PWD\game" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Installer ended with $($p.ExitCode)" }
+          $n = (Get-ChildItem game -Recurse -File -Force).Count
+          if ($n -ne 17) { throw "$n files instead of 17" }
+          if ((Get-FileHash game\BepInEx\plugins\HustleByEar\HustleByEar.dll).Hash -ne (Get-FileHash HustleByEar.dll).Hash) { throw 'Different mod file' }
+          'Installer puts the right mod file in place'
   attach:
     if: inputs.attach
-    needs: distros
+    needs: [distros, windows]
     runs-on: ubuntu-24.04
     env:
       GH_TOKEN: ${{ github.token }}

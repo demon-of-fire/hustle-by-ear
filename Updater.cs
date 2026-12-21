@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.IO;
 using BepInEx.Configuration;
+using Newtonsoft.Json.Linq;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -15,8 +16,18 @@ namespace HustleByEar
         private const string Latest = "https://api.github.com/repos/demon-of-fire/hustle-by-ear/releases/latest";
         private const string Downloads = "https://github.com/demon-of-fire/hustle-by-ear/releases/download/";
 
-        [Serializable] private class Asset { public string name = "", digest = "", browser_download_url = ""; }
-        [Serializable] private class Release { public string tag_name = ""; public Asset[] assets = new Asset[0]; }
+        private class Asset { public string name, digest, browser_download_url; }
+        private class Release { public string tag_name; public Asset[] assets; }
+
+        // Unity's JsonUtility leaves lists of a mod's own classes empty. 3.3.0 used it, never found the mod file and could not update.
+        private static Release Read(string json)
+        {
+            JObject all = JObject.Parse(json);
+            var assets = new System.Collections.Generic.List<Asset>();
+            foreach (JToken a in all["assets"] as JArray ?? new JArray())
+                assets.Add(new Asset { name = (string)a["name"] ?? "", digest = (string)a["digest"] ?? "", browser_download_url = (string)a["browser_download_url"] ?? "" });
+            return new Release { tag_name = (string)all["tag_name"] ?? "", assets = assets.ToArray() };
+        }
 
         public static void Init(ConfigFile cfg, MonoBehaviour host, string file)
         {
@@ -37,11 +48,11 @@ namespace HustleByEar
                 json = ask.downloadHandler.text;
             }
             Release found = null;
-            try { found = JsonUtility.FromJson<Release>(json); }
+            try { found = Read(json); }
             catch (Exception e) { Plugin.Log.LogWarning("Update check: " + e.Message); }
             if (found == null || !UpdateFile.Newer(found.tag_name, Version)) { Plugin.Log.LogInfo("Update check: " + Version + " is the newest"); yield break; }
             string name = found.tag_name.TrimStart('v');
-            Asset mod = Array.Find(found.assets ?? new Asset[0], a => a.name == "HustleByEar.dll");
+            Asset mod = Array.Find(found.assets, a => a.name == "HustleByEar.dll");
             if (mod == null || !mod.browser_download_url.StartsWith(Downloads, StringComparison.Ordinal))
             {
                 Speech.Say("Hustle by Ear " + name + " is out. Download the installer to update.", false);
