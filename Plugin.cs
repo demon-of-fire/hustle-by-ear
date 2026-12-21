@@ -186,7 +186,6 @@ namespace HustleByEar
             CallValues.Init(Config, harmony);
             BossFight.Init(Config, harmony);
             Updater.Init(Config, this, Info.Location);
-            LinuxNotice.Init(Config, this);
             SceneManager.activeSceneChanged += (from, to) =>
             {
                 lastFocused = null;

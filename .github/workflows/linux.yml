@@ -22,80 +22,17 @@ jobs:
       SHOTS: ${{ github.workspace }}/shots
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends musl-tools shellcheck xvfb openbox xdotool imagemagick zenity desktop-file-utils dbus-x11 caja nautilus thunar nemo pcmanfm adwaita-icon-theme >/dev/null
-      - run: shellcheck -S warning -e SC2034 installer/linux-install.sh installer/linux-launch.sh installer/build-linux.sh
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends musl-tools shellcheck xvfb openbox xdotool imagemagick zenity dbus-x11 caja nautilus thunar nemo pcmanfm adwaita-icon-theme >/dev/null
+      - run: shellcheck -S warning -e SC2034 installer/linux-install.sh installer/build-linux.sh
       - run: gh release download "$TAG" -p Hustle-by-Ear-Linux.sh -D installer
       - run: bash installer/build-linux.sh program
       - run: xvfb-run -a -s "-screen 0 1280x900x24" dbus-run-session -- bash -c 'openbox & bash installer/test-linux.sh'
-      - run: sudo apt-get install -y ./installer/Hustle-by-Ear-Linux.deb && hustle-by-ear --help && desktop-file-validate /usr/share/applications/hustle-by-ear.desktop && sudo apt-get remove -y hustle-by-ear
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: linux-installer
           path: |
             installer/Hustle-by-Ear-Linux.tar.gz
-            installer/Hustle-by-Ear-Linux.deb
-            installer/Hustle-by-Ear-Linux.sh
             shots
-  # The same files on other systems. CachyOS and Arch can't use a .deb, so they get the program from the tar.gz.
-  distros:
-    needs: build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        image: ["debian:12", "debian:13", "ubuntu:22.04", "ubuntu:24.04", "ubuntu:26.04", "linuxmintd/mint22-amd64", "archlinux:latest", "cachyos/cachyos:latest", "fedora:latest"]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: linux-installer
-          path: files
-      - name: Test
-        run: |
-          cp files/installer/Hustle-by-Ear-Linux.* installer/
-          cat > in-container.sh <<'X'
-          set -eu
-          if command -v apt-get >/dev/null; then
-              export DEBIAN_FRONTEND=noninteractive
-              apt-get update -qq
-              apt-get install -y -qq file bsdutils >/dev/null
-              apt-get install -y ./installer/Hustle-by-Ear-Linux.deb | tail -3
-              hustle-by-ear --help
-          elif command -v pacman >/dev/null; then pacman -Syu --noconfirm --needed file util-linux procps-ng python diffutils systemd >/dev/null
-          else dnf install -y -q file util-linux util-linux-script procps-ng python3 diffutils systemd >/dev/null; fi
-          HBE_NO_WINDOWS=1 bash installer/test-linux.sh
-          if command -v apt-get >/dev/null; then apt-get remove -y -qq hustle-by-ear | tail -2; fi
-          X
-          docker run --rm --init -e USER=root -v "$PWD:/w" -w /w "${{ matrix.image }}" bash in-container.sh
-  # The Windows installer on the release must put exactly the release's mod file in the game folder.
-  windows:
-    if: inputs.tag
-    runs-on: windows-latest
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-    steps:
-      - shell: pwsh
-        run: |
-          gh release download "${{ inputs.tag }}" -p Hustle.by.Ear.exe -p HustleByEar.dll
-          New-Item -ItemType Directory game | Out-Null
-          $p = Start-Process .\Hustle.by.Ear.exe -ArgumentList '/silent', "$PWD\game" -Wait -PassThru
-          if ($p.ExitCode -ne 0) { throw "Installer ended with $($p.ExitCode)" }
-          $n = (Get-ChildItem game -Recurse -File -Force).Count
-          if ($n -ne 17) { throw "$n files instead of 17" }
-          if ((Get-FileHash game\BepInEx\plugins\HustleByEar\HustleByEar.dll).Hash -ne (Get-FileHash HustleByEar.dll).Hash) { throw 'Different mod file' }
-          'Installer puts the right mod file in place'
-  attach:
-    if: inputs.attach
-    needs: [distros, windows]
-    runs-on: ubuntu-24.04
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: linux-installer
-      - run: gh release upload "${{ inputs.tag }}" installer/Hustle-by-Ear-Linux.tar.gz installer/Hustle-by-Ear-Linux.deb installer/Hustle-by-Ear-Linux.sh --clobber
+      - if: inputs.attach
+        run: gh release upload "$TAG" installer/Hustle-by-Ear-Linux.tar.gz --clobber

@@ -11,8 +11,6 @@ LINDA_URL="https://github.com/getlinda/linda"
 OVERRIDE='WINEDLLOVERRIDES="winhttp=n,b"'
 file=$0                       # this file, or the copy the program unpacked
 self=${HBE_SELF:-$0}          # what the user opened
-launcher="$HOME/.local/share/hustle-by-ear/linux-launch.sh" # Steam starts the game through this
-if [ -n "${HBE_PACKAGE:-}" ]; then again="Hustle by Ear Setup"; else again="this file"; fi # what to open next time
 tmp=$(mktemp -d) || exit 1
 cleanup() { rm -rf -- "${tmp:?}"; if [ -n "${HBE_SELF:-}" ]; then rm -f -- "$file"; fi; }
 trap cleanup EXIT
@@ -37,7 +35,7 @@ pick_ui() {
     if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
         if have zenity; then ui=zenity; return; fi
         if have kdialog; then ui=kdialog; return; fi
-        # No dialog program: open $again again inside a terminal window.
+        # No dialog program: open this file again inside a terminal window.
         if [ -z "${HBE_TERMINAL:-}" ]; then
             export HBE_TERMINAL=1
             local t
@@ -218,7 +216,7 @@ escape() { printf '%s' "$1" | sed 's/["\\]/\\&/g'; }
 
 without_ours() { # launch options as they were before this mod
     local o
-    o=$(printf '%s' "$1" | sed -e 's/WINEDLLOVERRIDES="winhttp=n,b" *//' -e 's#"[^"]*/hustle-by-ear/linux-launch\.sh" *##' -e 's#[^ ]*linda --wine-exec *##' -e 's/ *$//')
+    o=$(printf '%s' "$1" | sed -e 's/WINEDLLOVERRIDES="winhttp=n,b" *//' -e 's#[^ ]*linda --wine-exec *##' -e 's/ *$//')
     [ "$o" = "%command%" ] && o=
     printf '%s' "$o"
 }
@@ -227,8 +225,7 @@ with_ours() { # adds the mod to launch options, keeping what the user already ha
     local o wrap=""
     o=$(without_ours "$1")
     case $o in *WINEDLLOVERRIDES=*) return 1 ;; esac
-    # A Flatpak or Snap Steam can't see the launcher.
-    if [ "$(steam_kind)" = normal ]; then wrap="\"$launcher\" "; fi
+    if [ -n "$linda" ] && [ "$(steam_kind)" = normal ]; then wrap="$linda --wine-exec "; fi
     case $o in
         *%command%*) printf '%s' "$OVERRIDE ${o%%%command%*}$wrap%command%${o#*%command%}" ;;
         "") printf '%s' "$OVERRIDE $wrap%command%" ;;
@@ -286,7 +283,7 @@ game_running() { pgrep -u "$(id -u)" -f "^[^ ]*[A-Z]:.*$GAME\.exe" >/dev/null 2>
 
 wait_for_game() {
     while game_running; do
-        [ "$ui" != plain ] || fail "The game is running. Close it and open $again again."
+        [ "$ui" != plain ] || fail "The game is running. Close it and open this file again."
         ask "The game is running. Close it, then continue." "Continue" || exit 1
     done
 }
@@ -303,8 +300,7 @@ do_install() {
     [ -n "$start" ] || fail "This file is damaged. Download it again."
     # Unpack somewhere else first, so a damaged download changes nothing in the game.
     tail -n "+$((start + 1))" "$file" | tar -xzf - -C "$tmp" 2>/dev/null || fail "This file is damaged. Download it again."
-    [ -f "$tmp/BepInEx/plugins/HustleByEar/HustleByEar.dll" ] && [ -f "$tmp/linux-launch.sh" ] || fail "This file is damaged. Download it again."
-    mkdir -p "${launcher%/*}" && mv -f -- "$tmp/linux-launch.sh" "$launcher" && chmod 755 "$launcher" || fail "The launcher could not be saved to $launcher"
+    [ -f "$tmp/BepInEx/plugins/HustleByEar/HustleByEar.dll" ] || fail "This file is damaged. Download it again."
     cp -R "$tmp/." "$dir/" || fail "The files could not be copied to $dir"
     touch "$mod/HustleByEar.dll"
     rm -rf -- "${dir:?}/BepInEx/plugins/ScamAccess" # the older mod would speak at the same time
@@ -312,9 +308,9 @@ do_install() {
     if set_options with_ours; then
         busy_end
         if [ -n "$linda" ]; then text="$NAME $VERSION is installed, and Steam is set up."$'\n\nStart LINDA, then start the game from Steam.'
-        else text="$NAME $VERSION is installed, but LINDA was not found on this PC. The game has no speech without it."$'\n\n'"Get LINDA from $LINDA_URL, then open $again again so it can connect the two."; fi
+        else text="$NAME $VERSION is installed, but LINDA was not found on this PC. The game has no speech without it."$'\n\n'"Get LINDA from $LINDA_URL, then open this file again so it can connect the two."; fi
         if [ "$(steam_kind)" != normal ]; then text+=$'\n\nYour Steam is a Flatpak or Snap, which keeps programs apart. If the game stays silent, use the normal Steam package.'; fi
-        text+=$'\n\nIn the game, F1 says the keys and F5 opens the full guide.\n\nNo speech? Open '"$again"$' again and choose Check.'
+        text+=$'\n\nIn the game, F1 says the keys and F5 opens the full guide.\n\nNo speech? Open this file again and choose Check.'
     else
         busy_end
         line=$(with_ours "") || line=
@@ -335,18 +331,17 @@ do_check() {
     local log="$dir/BepInEx/LogOutput.log" line result code=1
     find_linda
     plan_options with_ours
-    if [ ! -f "$mod/HustleByEar.dll" ]; then result="The mod is not installed. Open $again and choose Install."
-    elif [ "$(steam_kind)" = normal ] && [ ! -x "$launcher" ]; then result="The program that starts the game is missing. Open $again again and choose Update or repair."
-    elif [ -z "$linda" ]; then result="LINDA was not found on this PC. Get it from $LINDA_URL, then open $again again and choose Update or repair."
-    elif [ ${#plan_files[@]} -gt 0 ] || [ "$plan_seen" = 0 ] || [ "$plan_bad" = 1 ]; then result="The launch options in Steam are missing or different. Open $again again and choose Update or repair."
+    if [ ! -f "$mod/HustleByEar.dll" ]; then result="The mod is not installed. Open this file and choose Install."
+    elif [ -z "$linda" ]; then result="LINDA was not found on this PC. Get it from $LINDA_URL, then open this file again and choose Update or repair."
+    elif [ ${#plan_files[@]} -gt 0 ] || [ "$plan_seen" = 0 ] || [ "$plan_bad" = 1 ]; then result="The launch options in Steam are missing or different. Open this file again and choose Update or repair."
     elif [ ! -f "$log" ] || [ "$mod/HustleByEar.dll" -nt "$log" ]; then result="Everything is set up, but the game has not loaded the mod since then. Start LINDA, start the game, close it, then check again."
     else
         line=$(grep -a 'NVDA controller loaded' "$log" | tail -n 1 | tr -d '\r')
         case $line in
             *"loaded: True, NVDA running: True"*) result="Everything works. The mod loaded and reached the screen reader."; code=0 ;;
             *"loaded: True"*) result="The mod loaded but did not reach LINDA. Start LINDA before the game and check again." ;;
-            "") result="The mod loader started but the mod did not. Open $again again and choose Update or repair." ;;
-            *) result="The mod loaded but its speech file did not. Open $again again and choose Update or repair." ;;
+            "") result="The mod loader started but the mod did not. Open this file again and choose Update or repair." ;;
+            *) result="The mod loaded but its speech file did not. Open this file again and choose Update or repair." ;;
         esac
     fi
     tell "$result"
@@ -359,9 +354,7 @@ do_remove() {
     busy_start "Removing. This can take a minute."
     rm -rf -- "${mod:?}" || fail "The mod could not be removed from $mod"
     find_linda
-    if [ -x "$launcher" ]; then "$launcher" --restore; fi
-    # Without the launch options gone, Steam still needs the launcher to start the game.
-    if set_options without_ours; then rm -rf -- "${launcher%/*}"; busy_end; tell "$NAME is removed."
+    if set_options without_ours; then busy_end; tell "$NAME is removed."
     else busy_end; tell "$NAME is removed. Please clear the game's Launch Options in Steam yourself."; fi
 }
 
@@ -377,7 +370,7 @@ dir=${1:-} steam_root="" linda=""
 dir=${dir%/}
 if [ -n "$dir" ] && [ ! -f "$dir/$GAME.exe" ]; then fail "That folder does not contain $GAME.exe: $dir"; fi
 find_game
-[ -n "$dir" ] || fail "$GAME was not found. Install it in Steam first, then open $again again."
+[ -n "$dir" ] || fail "$GAME was not found. Install it in Steam first, then open this file again."
 mod="$dir/BepInEx/plugins/HustleByEar"
 if [ -z "$action" ]; then
     action=install
