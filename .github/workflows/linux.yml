@@ -63,7 +63,7 @@ jobs:
               apt-get install -y -qq file bsdutils >/dev/null
               apt-get install -y ./installer/Hustle-by-Ear-Linux.deb | tail -3
               hustle-by-ear --help
-          elif command -v pacman >/dev/null; then pacman -Sy --noconfirm --needed file util-linux procps-ng python diffutils systemd >/dev/null
+          elif command -v pacman >/dev/null; then pacman -Syu --noconfirm --needed file util-linux procps-ng python diffutils systemd >/dev/null
           else dnf install -y -q file util-linux util-linux-script procps-ng python3 diffutils systemd >/dev/null; fi
           HBE_NO_WINDOWS=1 bash installer/test-linux.sh
           if command -v apt-get >/dev/null; then apt-get remove -y -qq hustle-by-ear | tail -2; fi

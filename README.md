@@ -141,7 +141,7 @@ Inside the game, F5 opens this same guide and F1 speaks the keys for the place y
 
 ## Linux
 
-Tested in the real game on Kubuntu 26.04 (KDE Plasma), with LINDA and Proton Experimental.
+Tested in the real game on Kubuntu 26.04 (KDE Plasma), with LINDA and Proton Experimental. The installer is also tested on Debian 12 and 13, Ubuntu 22.04, 24.04 and 26.04, Linux Mint 22, CachyOS, Arch and Fedora.
 
 The game is a Windows game that Steam runs through Proton. LINDA (https://github.com/getlinda/linda) is NVDA for Linux, and it reads what the mod says. You need 64-bit Linux on an Intel or AMD processor, and a LINDA build with the Wine bridge. The Nix package has it.
 
@@ -153,7 +153,7 @@ The game is a Windows game that Steam runs through Proton. LINDA (https://github
 
 To check, repair or remove the mod, open Hustle by Ear Setup from the app menu. Remove the mod there before you remove the package.
 
-### Other Linux systems
+### CachyOS, Arch, Fedora and others
 
 1. Install LINDA, and install the game in Steam.
 2. Download `Hustle-by-Ear-Linux.tar.gz` from the release page. Open it and extract the file inside, `Hustle-by-Ear`. A browser can't mark a download as a program, so it comes packed.
