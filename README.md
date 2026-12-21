@@ -141,9 +141,19 @@ Inside the game, F5 opens this same guide and F1 speaks the keys for the place y
 
 ## Linux
 
-The installer has been tested on Linux, but the game itself has not been tried there yet.
+Tested in the real game on Kubuntu 26.04 (KDE Plasma), with LINDA and Proton Experimental.
 
 The game is a Windows game that Steam runs through Proton. LINDA (https://github.com/getlinda/linda) is NVDA for Linux, and it reads what the mod says. You need 64-bit Linux on an Intel or AMD processor, and a LINDA build with the Wine bridge. The Nix package has it.
+
+### Debian, Ubuntu, Kubuntu, Mint
+
+1. Install LINDA, and install the game in Steam.
+2. Download `Hustle-by-Ear-Linux.deb` from the release page, open it and choose Install. Setup then starts by itself, copies the mod and sets up Steam. If Steam is open, it closes and opens again by itself.
+3. Start LINDA, then start the game from Steam.
+
+To check, repair or remove the mod, open Hustle by Ear Setup from the app menu. Remove the mod there before you remove the package.
+
+### Other Linux systems
 
 1. Install LINDA, and install the game in Steam.
 2. Download `Hustle-by-Ear-Linux.tar.gz` from the release page. Open it and extract the file inside, `Hustle-by-Ear`. A browser can't mark a download as a program, so it comes packed.
@@ -153,6 +163,10 @@ The game is a Windows game that Steam runs through Proton. LINDA (https://github
 To update, do steps 2 and 3 with a newer file. No speech? Open `Hustle-by-Ear` again and choose Check that speech works. The same window can remove the mod.
 
 Nothing happens when you open it? Open a terminal in that folder and run `./Hustle-by-Ear`.
+
+### F keys
+
+KDE gives keys with a shortcut, such as F1 for mute, to that shortcut and not to the game. The mod takes F1 to F12 while the game runs and gives them back when it ends. If an F key still changes the volume or brightness in the game, your laptop sends the media key: hold Fn, or press Fn and Escape once to switch.
 
 ## Included software
 

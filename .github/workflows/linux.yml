@@ -22,17 +22,19 @@ jobs:
       SHOTS: ${{ github.workspace }}/shots
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends musl-tools shellcheck xvfb openbox xdotool imagemagick zenity dbus-x11 caja nautilus thunar nemo pcmanfm adwaita-icon-theme >/dev/null
-      - run: shellcheck -S warning -e SC2034 installer/linux-install.sh installer/build-linux.sh
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends musl-tools shellcheck xvfb openbox xdotool imagemagick zenity desktop-file-utils dbus-x11 caja nautilus thunar nemo pcmanfm adwaita-icon-theme >/dev/null
+      - run: shellcheck -S warning -e SC2034 installer/linux-install.sh installer/linux-launch.sh installer/build-linux.sh
       - run: gh release download "$TAG" -p Hustle-by-Ear-Linux.sh -D installer
       - run: bash installer/build-linux.sh program
       - run: xvfb-run -a -s "-screen 0 1280x900x24" dbus-run-session -- bash -c 'openbox & bash installer/test-linux.sh'
+      - run: sudo apt-get install -y ./installer/Hustle-by-Ear-Linux.deb && hustle-by-ear --help && desktop-file-validate /usr/share/applications/hustle-by-ear.desktop && sudo apt-get remove -y hustle-by-ear
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: linux-installer
           path: |
             installer/Hustle-by-Ear-Linux.tar.gz
+            installer/Hustle-by-Ear-Linux.deb
             shots
       - if: inputs.attach
-        run: gh release upload "$TAG" installer/Hustle-by-Ear-Linux.tar.gz --clobber
+        run: gh release upload "$TAG" installer/Hustle-by-Ear-Linux.tar.gz installer/Hustle-by-Ear-Linux.deb installer/Hustle-by-Ear-Linux.sh --clobber

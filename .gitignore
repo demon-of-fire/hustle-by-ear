@@ -5,3 +5,4 @@ installer/build/
 *.dll
 installer/Hustle-by-Ear-Linux.sh
 installer/Hustle-by-Ear-Linux.tar.gz
+installer/Hustle-by-Ear-Linux.deb

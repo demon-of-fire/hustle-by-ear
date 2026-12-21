@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Hustle by Ear Setup
+Comment=Install, update, check or remove the screen reader mod for Scam With Your Friends
+Exec=hustle-by-ear
+Icon=applications-games
+Terminal=false
+Categories=Game;Utility;Accessibility;
+Keywords=mod;screen reader;LINDA;Steam;
