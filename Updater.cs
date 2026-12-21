@@ -11,7 +11,7 @@ namespace HustleByEar
     // and the next game start uses it. Nothing about the player or the PC is sent.
     internal static class Updater
     {
-        public const string Version = "3.3.0";
+        public const string Version = "3.3.1";
         private const string Latest = "https://api.github.com/repos/demon-of-fire/hustle-by-ear/releases/latest";
         private const string Downloads = "https://github.com/demon-of-fire/hustle-by-ear/releases/download/";
 

@@ -6,7 +6,7 @@
 self=$(readlink -f -- "$0")
 state="${XDG_STATE_HOME:-$HOME/.local/state}/hustle-by-ear/fkeys.json"
 # Steam puts its own libraries in front of every program. Only the game may get them: LINDA and Python can break on them.
-steam_env=()
+steam_env=(HBE_LAUNCHER=1) # tells the mod that the F keys are taken care of
 for name in LD_PRELOAD LD_LIBRARY_PATH LD_AUDIT; do
     if [ -n "${!name:-}" ]; then steam_env+=("$name=${!name}"); fi
     unset "$name"

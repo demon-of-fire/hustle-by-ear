@@ -114,9 +114,9 @@ chmod +x "$H/bin/busctl"
 all='[["kmix", "mute", [16777329, 16777264]], ["dim.desktop", "_launch", [16777267]], ["kwin", "menu", [150994992]]]'
 none='[["kmix", "mute", [16777329]], ["dim.desktop", "_launch", []], ["kwin", "menu", [150994992]]]'
 printf '%s' "$all" > "$keys"; printf '#!/bin/sh\nshift; exec "$@"\n' > "$H/bin/linda"
-LD_LIBRARY_PATH=/steam/libs "$start" sh -c 'cp "$HOME/keys.json" "$HOME/during.json"; echo "$LD_LIBRARY_PATH|$1" > "$HOME/game.txt"; exit 7' _ "a b"; is "the game's exit code" $? 7
+LD_LIBRARY_PATH=/steam/libs "$start" sh -c 'cp "$HOME/keys.json" "$HOME/during.json"; echo "$LD_LIBRARY_PATH|$1|$HBE_LAUNCHER" > "$HOME/game.txt"; exit 7' _ "a b"; is "the game's exit code" $? 7
 is "F keys are free during the game" "$(cat "$HOME/during.json")" "$none"
-is "the game gets Steam's libraries and its words" "$(cat "$HOME/game.txt")" "/steam/libs|a b"
+is "the game gets Steam's libraries and its words" "$(cat "$HOME/game.txt")" "/steam/libs|a b|1"
 for _ in $(seq 1 60); do [ -e "$saved" ] || break; sleep 0.1; done
 is "F keys are back after the game" "$(cat "$keys")" "$all"
 "$start" sleep 60 & sleep 2; kill -9 $!; for _ in $(seq 1 60); do [ -e "$saved" ] || break; sleep 0.1; done

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds the Linux installer in two steps, because the files come from a Windows PC and the program from Linux.
 #   build-linux.sh           on Windows, after build-installers.ps1: makes Hustle-by-Ear-Linux.sh
+#   build-linux.sh files X   makes Hustle-by-Ear-Linux.sh from folder X, which has the files that go in the game folder
 #   build-linux.sh program   on Linux: puts the current Linux scripts into that file, then makes Hustle-by-Ear-Linux.tar.gz
 #                            and Hustle-by-Ear-Linux.deb from it. GitHub does this, see .github/workflows/linux.yml
 #   build-linux.sh deb       the same without the tar.gz, for a PC without musl-gcc
@@ -20,6 +21,10 @@ trap 'rm -rf "${work:?}"' EXIT
 launch="$work/launch"
 mkdir "$launch"
 tr -d '\r' < linux-launch.sh > "$launch/linux-launch.sh"
+if [ "${1:-}" = files ]; then
+    pack "$2"
+    exit
+fi
 if [ $# = 0 ]; then
     pack "$(cygpath -u "$TEMP")/HustleByEarBuild/plain/stage"
     exit

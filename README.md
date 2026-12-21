@@ -160,7 +160,7 @@ To check, repair or remove the mod, open Hustle by Ear Setup from the app menu. 
 3. Press Enter on `Hustle-by-Ear`, or double click it, and choose Install. If your file manager asks, choose Run or Execute. It copies the mod and sets up Steam. If Steam is open, it closes and opens again by itself.
 4. Start LINDA, then start the game from Steam.
 
-To update, do steps 2 and 3 with a newer file. No speech? Open `Hustle-by-Ear` again and choose Check that speech works. The same window can remove the mod.
+The mod updates itself, but the installer does not. If you installed 3.3.0 or older on Linux, install the newest file once, or the F keys may do nothing. To update by hand, do steps 2 and 3 with a newer file. No speech? Open `Hustle-by-Ear` again and choose Check that speech works. The same window can remove the mod.
 
 Nothing happens when you open it? Open a terminal in that folder and run `./Hustle-by-Ear`.
 
